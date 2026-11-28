@@ -44,6 +44,7 @@ export default function AgentFinder() {
   const [reservingAgentId, setReservingAgentId] = useState(null);
 
   const amountInputRef = useRef(null);
+  const mapSectionRef = useRef(null);
   const cardRefs = useRef({});
 
   // When arriving from Home "Cash out" (/agents?cashout=1), focus the cash amount input
@@ -126,7 +127,7 @@ export default function AgentFinder() {
         <h1 className="page-heading text-ink">
           {tr('Find a Cash-Out Agent', 'ক্যাশ-আউট এজেন্ট খুঁজুন')}
         </h1>
-        <p className="text-body text-ink/80 mt-1">
+        <p className="text-caption sm:text-body text-ink-muted mt-1">
           {tr(
             'Check approximate cash availability nearby and lock a 15-minute reservation before walking over.',
             'কাছের দোকানে আনুমানিক ক্যাশ থাকার নিশ্চয়তা দেখুন এবং যাওয়ার আগে ১৫ মিনিটের জন্য রিজার্ভ করুন।'
@@ -159,6 +160,9 @@ export default function AgentFinder() {
                 ref={amountInputRef}
                 id="cashout-need-input"
                 type="number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                enterKeyHint="search"
                 min="0"
                 step="500"
                 value={minPayoutAmount}
@@ -184,7 +188,8 @@ export default function AgentFinder() {
               />
               <input
                 id="agent-location-input"
-                type="text"
+                type="search"
+                enterKeyHint="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tr(
@@ -198,8 +203,8 @@ export default function AgentFinder() {
         </div>
 
         {/* Quick Cash Chips + Secondary "Filters" Toggle + Count */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
+          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
             {QUICK_CASH_AMOUNTS.map((amt) => {
               const active = Number(minPayoutAmount) === amt;
               return (
@@ -208,7 +213,7 @@ export default function AgentFinder() {
                   type="button"
                   onClick={() => setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))}
                   aria-pressed={active}
-                  className={`press-scale min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border num-tabular ${
+                  className={`press-scale min-h-[40px] px-2 sm:px-3.5 py-1.5 rounded-full text-micro sm:text-caption font-medium border num-tabular ${
                     active
                       ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                       : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
@@ -218,7 +223,9 @@ export default function AgentFinder() {
                 </button>
               );
             })}
+          </div>
 
+          <div className="flex items-center justify-between sm:justify-end gap-2.5">
             {/* Secondary Filters Trigger */}
             <button
               type="button"
@@ -244,21 +251,21 @@ export default function AgentFinder() {
                 aria-hidden="true"
               />
             </button>
-          </div>
 
-          <span className="text-caption text-ink-muted num-tabular">
-            {isBn ? (
-              <>
-                <strong className="font-semibold text-ink">{bnNum(filteredAgents.length)}টি</strong>{' '}
-                এজেন্ট পাওয়া গেছে
-              </>
-            ) : (
-              <>
-                <strong className="font-semibold text-ink">{filteredAgents.length}</strong>{' '}
-                {filteredAgents.length === 1 ? 'agent' : 'agents'} eligible
-              </>
-            )}
-          </span>
+            <span className="text-caption text-ink-muted num-tabular">
+              {isBn ? (
+                <>
+                  <strong className="font-semibold text-ink">{bnNum(filteredAgents.length)}টি</strong>{' '}
+                  এজেন্ট পাওয়া গেছে
+                </>
+              ) : (
+                <>
+                  <strong className="font-semibold text-ink">{filteredAgents.length}</strong>{' '}
+                  {filteredAgents.length === 1 ? 'agent' : 'agents'} eligible
+                </>
+              )}
+            </span>
+          </div>
         </div>
 
         {/* Smoothly Collapsible Secondary Filters */}
@@ -298,7 +305,7 @@ export default function AgentFinder() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   aria-label={tr('Sort agents', 'এজেন্ট সাজান')}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-caption font-medium text-ink"
+                  className="min-h-[42px] px-3.5 py-1.5 rounded-full bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body sm:text-caption font-medium text-ink"
                 >
                   <option value="DISTANCE">
                     {tr('Sort: Nearest first', 'ক্রম: সবচেয়ে কাছে')}
@@ -332,7 +339,23 @@ export default function AgentFinder() {
         </span>
         <button
           type="button"
-          onClick={() => setMobileShowMap((v) => !v)}
+          onClick={() => {
+            setMobileShowMap((prev) => {
+              const next = !prev;
+              if (next) {
+                requestAnimationFrame(() => {
+                  const prefersReduced =
+                    typeof window !== 'undefined' &&
+                    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                  mapSectionRef.current?.scrollIntoView({
+                    behavior: prefersReduced ? 'auto' : 'smooth',
+                    block: 'start',
+                  });
+                });
+              }
+              return next;
+            });
+          }}
           className="press-scale inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full bg-surface-ink text-ink-inverse text-caption font-medium shadow-card"
         >
           {mobileShowMap ? (
@@ -391,7 +414,8 @@ export default function AgentFinder() {
         </div>
 
         <div
-          className={`lg:col-span-7 lg:sticky lg:top-6 ${
+          ref={mapSectionRef}
+          className={`lg:col-span-7 lg:sticky lg:top-6 scroll-mt-3 ${
             mobileShowMap ? 'block' : 'hidden lg:block'
           }`}
         >

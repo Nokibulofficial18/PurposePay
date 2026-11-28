@@ -48,7 +48,7 @@ export default function InteractiveMapCanvas({
   const panY = Math.max(-7, Math.min(7, rawPanY));
 
   return (
-    <div className="relative w-full h-[430px] sm:h-[520px] lg:h-[600px] rounded-card bg-surface-canvas shadow-card overflow-hidden select-none">
+    <div className="relative w-full h-[calc(100dvh-280px)] min-h-[370px] max-h-[490px] sm:max-h-none sm:h-[520px] lg:h-[600px] rounded-card bg-surface-canvas shadow-card overflow-hidden select-none">
       {/* Top Location Pill */}
       <div className="absolute top-3.5 left-3.5 right-16 z-20 flex flex-wrap items-center gap-2 pointer-events-none">
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-micro font-medium bg-surface-card text-ink shadow-card">

@@ -123,6 +123,9 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
             <input
               id="wd-amount"
               type="number"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              enterKeyHint="next"
               min="500"
               step="500"
               value={amount}

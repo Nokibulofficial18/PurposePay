@@ -51,8 +51,8 @@ export default function NotificationDrawer() {
         className="w-full max-w-md bg-surface-canvas text-ink h-full flex flex-col shadow-raised sm:rounded-l-sheet overflow-hidden animate-drawer-right"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 pt-5 pb-8 bg-brand-header">
-          <div className="flex items-start justify-between gap-3">
+        <div className="px-5 pt-safe pb-8 bg-brand-header">
+          <div className="pt-2 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-title text-ink">
@@ -111,7 +111,7 @@ export default function NotificationDrawer() {
             </button>
           </div>
 
-          <ul className="flex-1 overflow-y-auto px-5 pb-6 space-y-3">
+          <ul className="flex-1 overflow-y-auto overscroll-contain px-5 pb-safe-sheet space-y-3">
             {notifications.map((item) => (
               <li key={item.id} className="relative p-4 rounded-card bg-surface-card shadow-card">
                 {item.unread && (

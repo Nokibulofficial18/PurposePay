@@ -70,7 +70,7 @@ export default function ProfileSettings() {
         <h1 className="page-heading text-ink">
           {tr('Profile & Settings', 'প্রোফাইল ও সেটিংস')}
         </h1>
-        <p className="text-body text-ink/80 mt-1">
+        <p className="text-caption sm:text-body text-ink-muted mt-1">
           {tr(
             'Manage your verified identity, language preference, privacy, and security controls.',
             'আপনার যাচাইকৃত পরিচয়, ভাষা, গোপনীয়তা এবং নিরাপত্তা নিয়ন্ত্রণ পরিচালনা করুন।'

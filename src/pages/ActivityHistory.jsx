@@ -107,7 +107,7 @@ export default function ActivityHistory() {
         <h1 className="page-heading text-ink">
           {tr('Activity & Spending Insights', 'লেনদেন ইতিহাস ও প্রবাহ বিশ্লেষণ')}
         </h1>
-        <p className="text-body text-ink/80 mt-1">
+        <p className="text-caption sm:text-body text-ink-muted mt-1">
           {tr(
             'Your chronological transfers, cash-outs, campaign donations, and 7-day flow breakdown.',
             'আপনার ধারাবাহিক লেনদেন, ক্যাশ-আউট, ক্যাম্পেইন অনুদান এবং ৭ দিনের প্রবাহ বিশ্লেষণ।'
@@ -118,7 +118,7 @@ export default function ActivityHistory() {
       {/* Filters + Search + Chronological List */}
       <Card padding="p-4 sm:p-5" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[
               { id: 'ALL', label: tr(`All (${transactions.length})`, `সব (${bnNum(transactions.length)})`) },
               { id: 'PERSONAL', label: tr('Personal', 'পার্সোনাল') },
@@ -130,7 +130,7 @@ export default function ActivityHistory() {
                 type="button"
                 onClick={() => setHistoryFilter(tab.id)}
                 aria-pressed={historyFilter === tab.id}
-                className={`press-scale min-h-[42px] px-4 py-2 rounded-full text-caption font-medium border num-tabular ${
+                className={`press-scale shrink-0 min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-full text-caption font-medium border num-tabular ${
                   historyFilter === tab.id
                     ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                     : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'

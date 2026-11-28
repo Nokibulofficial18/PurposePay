@@ -304,6 +304,9 @@ export default function ReservationModal({
               <input
                 id="reserve-bdt"
                 type="number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                enterKeyHint="done"
                 min="500"
                 step="100"
                 disabled={isLocking}

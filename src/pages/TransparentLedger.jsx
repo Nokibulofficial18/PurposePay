@@ -145,10 +145,10 @@ export default function TransparentLedger() {
             {tr(flagshipCampaign.title, flagshipCampaign.titleBn)}
           </Badge>
         </div>
-        <p className="text-body text-ink/80 mt-1">
+        <p className="text-caption sm:text-body text-ink-muted mt-1">
           {tr(
-            'Every donation in and every documented expense out — select any entry to inspect its hash and approvals.',
-            'প্রতিটি অনুদান এবং প্রমাণসহ প্রতিটি খরচের প্রকাশ্য হিসাব — যেকোনো এন্ট্রিতে ক্লিক করে হ্যাশ ও অনুমোদন দেখুন।'
+            'Every donation in and every documented expense out — tap any entry to inspect its hash and approvals.',
+            'প্রতিটি অনুদান এবং প্রমাণসহ প্রতিটি খরচের প্রকাশ্য হিসাব — যেকোনো এন্ট্রিতে ট্যাপ করে হ্যাশ ও অনুমোদন দেখুন।'
           )}
         </p>
       </div>
@@ -156,63 +156,66 @@ export default function TransparentLedger() {
       {/* 1. Three Clearly Labeled Figures in Exact Order: Total raised → Total spent → Remaining funds */}
       <section
         aria-label={tr('Campaign fund summary', 'ক্যাম্পেইন তহবিল সারসংক্ষেপ')}
-        className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5"
       >
-        <Card tone="dark" padding="p-4 sm:p-5" className="space-y-1.5">
+        <Card tone="dark" padding="p-3.5 sm:p-5" className="space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-caption sm:text-body text-white/80 font-medium">
+            <span className="text-micro sm:text-body text-white/80 font-medium">
               {tr('Total raised', 'মোট সংগৃহীত')}
             </span>
-            <span className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-ink-inverse shrink-0">
-              <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
+            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/10 flex items-center justify-center text-ink-inverse shrink-0">
+              <ArrowDownLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="text-display text-ink-inverse num-tabular">
+          <p className="text-[22px] sm:text-display font-bold text-ink-inverse num-tabular leading-tight">
             {fmtBDT(auditTotals.inflow)}
           </p>
           <p className="text-micro text-white/70 num-tabular">
             {tr(
               `${donationCount} donations · ${flagshipCampaign.donorsCount} donors`,
-              `${bnNum(donationCount)}টি অনুদান · ${bnNum(flagshipCampaign.donorsCount)} জন দাতা`
+              `${bnNum(donationCount)}টি অনুদান · ${bnNum(flagshipCampaign.donorsCount)} দাতা`
             )}
           </p>
         </Card>
 
-        <Card tone="dark" padding="p-4 sm:p-5" className="space-y-1.5">
+        <Card tone="dark" padding="p-3.5 sm:p-5" className="space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-caption sm:text-body text-white/80 font-medium">
+            <span className="text-micro sm:text-body text-white/80 font-medium">
               {tr('Total spent', 'মোট ব্যয়কৃত')}
             </span>
-            <span className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-ink-inverse shrink-0">
-              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/10 flex items-center justify-center text-ink-inverse shrink-0">
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="text-display text-ink-inverse num-tabular">
+          <p className="text-[22px] sm:text-display font-bold text-ink-inverse num-tabular leading-tight">
             {fmtBDT(auditTotals.outflow)}
           </p>
           <p className="text-micro text-white/70 num-tabular">
             {tr(
-              `${withdrawalCount} documented disbursements`,
+              `${withdrawalCount} documented expenses`,
               `${bnNum(withdrawalCount)}টি প্রমাণসহ ব্যয়`
             )}
           </p>
         </Card>
 
-        <Card padding="p-4 sm:p-5" className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-caption sm:text-body font-medium text-brand-ink">
+        <Card
+          padding="p-3.5 sm:p-5"
+          className="col-span-2 sm:col-span-1 flex sm:block items-center justify-between gap-3 sm:space-y-1"
+        >
+          <div className="min-w-0">
+            <span className="text-caption sm:text-body font-medium text-brand-ink block">
               {tr('Remaining funds', 'অবশিষ্ট তহবিল')}
             </span>
-            <span className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">
-              <Lock className="w-4 h-4" aria-hidden="true" />
-            </span>
+            <p className="text-[24px] sm:text-display font-bold text-positive num-tabular leading-tight mt-0.5">
+              {fmtBDT(auditTotals.heldBalance)}
+            </p>
+            <p className="text-micro text-ink-muted mt-0.5">
+              {tr('Held in 2-of-3 guardian vault', '২/৩ অভিভাবক ভল্টে সংরক্ষিত')}
+            </p>
           </div>
-          <p className="text-display text-positive num-tabular">
-            {fmtBDT(auditTotals.heldBalance)}
-          </p>
-          <p className="text-micro text-ink-muted">
-            {tr('Held in 2-of-3 guardian vault', '২/৩ অভিভাবক ভল্টে সংরক্ষিত')}
-          </p>
+          <span className="sm:hidden w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">
+            <Lock className="w-4 h-4" aria-hidden="true" />
+          </span>
         </Card>
       </section>
 

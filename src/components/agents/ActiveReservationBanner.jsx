@@ -73,7 +73,7 @@ export default function ActiveReservationBanner() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="secondary"
             size="sm"
@@ -88,11 +88,12 @@ export default function ActiveReservationBanner() {
             leftIcon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={completeReservationPayout}
           >
-            {tr('Simulate Payout', 'ক্যাশ গ্রহণ নিশ্চিত করুন')}
+            {tr('Simulate Payout', 'ক্যাশ গ্রহণ নিশ্চিত')}
           </Button>
           <Button
             variant="danger"
             size="sm"
+            className="col-span-2 sm:col-span-1"
             leftIcon={<XCircle className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={cancelReservation}
           >

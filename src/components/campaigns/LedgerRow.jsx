@@ -66,12 +66,12 @@ export default function LedgerRow({ entry, onInspectProof }) {
               {tr(entry.reason, entry.reasonBn)}
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink/80 num-tabular">
-              <span>{tr(entry.timestamp, entry.timestampBn)}</span>
-              <span aria-hidden="true" className="opacity-40">•</span>
-              <span>{tr(entry.actorName, entry.actorNameBn)}</span>
-              <span aria-hidden="true" className="opacity-40">•</span>
-              <span className="inline-flex items-center gap-1 font-mono text-micro px-2 py-0.5 rounded-full bg-surface-card/85 text-ink">
+            <p className="text-micro sm:text-caption text-ink/80 num-tabular leading-snug">
+              {tr(entry.timestamp, entry.timestampBn)} · {tr(entry.actorName, entry.actorNameBn)}
+            </p>
+
+            <div>
+              <span className="inline-flex items-center gap-1 font-mono text-micro px-2 py-0.5 rounded-full bg-surface-card/85 text-ink num-tabular">
                 <FileCheck2 className="w-3 h-3 text-brand-ink shrink-0" aria-hidden="true" />
                 {entry.proofCode}
               </span>

@@ -9,6 +9,11 @@ import ToastViewport from '../common/Toast';
 import ReceiptModal from '../wallet/ReceiptModal';
 import { usePurposePay } from '../../context/PurposePayContext';
 
+/*
+ * Flow-aware orange header + rounded cream sheet:
+ * - On Home, the orange header extends slightly deeper so the dark Personal Balance card bridges the curve.
+ * - On subpages, the cream sheet begins cleanly right below TopHeader so the orange-to-cream seam never cuts through headings or wrapped subtitles on 360px–390px phones.
+ */
 export default function AppShell() {
   const { pathname } = useLocation();
   const { language, activeReceiptModal, setActiveReceiptModal } = usePurposePay();
@@ -31,18 +36,24 @@ export default function AppShell() {
 
       <div className="lg:pl-[280px]">
         <div className="relative min-h-screen flex flex-col">
-          {/* Shallower warm orange header band with cream sheet transition */}
+          {/* Flow-based warm orange header band */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[196px] sm:h-[212px] bg-brand-header"
+            className={`relative bg-brand-header ${
+              isHome ? 'pb-14 sm:pb-16' : 'pb-8 sm:pb-9'
+            }`}
           >
-            <div className="absolute inset-x-0 bottom-0 h-7 bg-surface-canvas rounded-t-sheet" />
+            <TopHeader />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-surface-canvas rounded-t-sheet"
+            />
           </div>
 
-          <TopHeader />
-
-          <main className="relative z-10 flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 pb-28 lg:pb-12">
-            {/* Home reveals balance and primary actions immediately; other routes enter with a short 8px rise */}
+          <main
+            className={`relative z-10 flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pb-safe-main lg:pb-12 ${
+              isHome ? '-mt-11 sm:-mt-12' : 'pt-0.5 sm:pt-1'
+            }`}
+          >
             <div key={pathname} className={isHome ? '' : 'animate-page-enter'}>
               <Outlet />
             </div>

@@ -275,7 +275,7 @@ export default function SendMoney() {
         <h1 className="page-heading text-ink">
           {tr('Send Money', 'টাকা পাঠান')}
         </h1>
-        <p className="text-body text-ink/80 mt-1">
+        <p className="text-caption sm:text-body text-ink-muted mt-1">
           {tr(
             'Send privately to a personal wallet or contribute transparently to a verified campaign.',
             'পার্সোনাল ওয়ালেটে গোপনীয়ভাবে পাঠান অথবা যাচাইকৃত ক্যাম্পেইনে স্বচ্ছভাবে অনুদান দিন।'
@@ -384,6 +384,9 @@ export default function SendMoney() {
                   <input
                     id="recipient-phone"
                     type="tel"
+                    inputMode="tel"
+                    enterKeyHint="next"
+                    autoComplete="tel"
                     value={phoneInput}
                     onChange={(e) => {
                       setPhoneInput(e.target.value);
@@ -665,6 +668,9 @@ export default function SendMoney() {
                   <input
                     id="send-bdt"
                     type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    enterKeyHint="next"
                     min="50"
                     step="1"
                     value={amount}
@@ -672,7 +678,7 @@ export default function SendMoney() {
                       setAmount(e.target.value);
                       setError('');
                     }}
-                    className="w-full min-h-[60px] pl-11 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-display text-ink num-tabular"
+                    className="w-full min-h-[58px] pl-11 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-display text-ink num-tabular"
                   />
                 </div>
 
@@ -683,7 +689,7 @@ export default function SendMoney() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap gap-2 mt-2.5">
+                <div className="grid grid-cols-4 sm:flex sm:flex-wrap gap-1.5 sm:gap-2 mt-2.5">
                   {QUICK_AMOUNTS.map((chip) => (
                     <button
                       key={chip}
@@ -692,7 +698,7 @@ export default function SendMoney() {
                         setAmount(String(chip));
                         setError('');
                       }}
-                      className={`press-scale min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border num-tabular ${
+                      className={`press-scale min-h-[40px] px-2 sm:px-3.5 py-1.5 rounded-full text-micro sm:text-caption font-medium border num-tabular ${
                         Number(amount) === chip
                           ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                           : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
@@ -912,8 +918,13 @@ export default function SendMoney() {
                     type="password"
                     maxLength={4}
                     inputMode="numeric"
+                    pattern="[0-9]*"
+                    enterKeyHint="done"
                     disabled={isSubmitting}
                     value={pin}
+                    onFocus={(e) => {
+                      e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    }}
                     onChange={(e) => {
                       setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
                       setError('');

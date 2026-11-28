@@ -179,7 +179,7 @@ export default function PurposeCampaigns() {
           <h1 className="page-heading text-ink">
             {tr('Campaigns', 'পারপাস ক্যাম্পেইনসমূহ')}
           </h1>
-          <p className="text-body text-ink/80 mt-1">
+          <p className="text-caption sm:text-body text-ink-muted mt-1">
             {tr(
               'Verified causes held in segregated vaults with documented spending.',
               'পৃথক ভল্টে সংরক্ষিত যাচাইকৃত উদ্যোগ এবং প্রমাণসহ ব্যয়ের হিসাব।'
@@ -187,7 +187,7 @@ export default function PurposeCampaigns() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar snap-x snap-mandatory">
           {campaigns.map((camp) => {
             const active = camp.id === selectedCampaign.id;
             return (
@@ -196,7 +196,7 @@ export default function PurposeCampaigns() {
                 type="button"
                 onClick={() => setSelectedCampaignId(camp.id)}
                 aria-pressed={active}
-                className={`press-scale min-h-[44px] px-4 py-2 rounded-full text-left shrink-0 border ${
+                className={`press-scale snap-start min-h-[42px] px-4 py-2 rounded-full text-left shrink-0 border ${
                   active
                     ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                     : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
@@ -347,29 +347,29 @@ export default function PurposeCampaigns() {
           </Link>
         </div>
 
-        {/* 3-Column Spending Snapshot */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Card padding="p-4" className="space-y-1">
-            <span className="text-caption text-ink-muted block">
+        {/* 3-Column Compact Spending Snapshot (side-by-side even on mobile) */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <Card padding="p-3 sm:p-4" className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
               {tr('Total raised', 'মোট সংগৃহীত')}
             </span>
-            <span className="text-title text-ink font-bold num-tabular block">
+            <span className="text-[15px] sm:text-title text-ink font-bold num-tabular block truncate">
               {fmtBDT(selectedCampaign.totalCollected)}
             </span>
           </Card>
-          <Card padding="p-4" className="space-y-1">
-            <span className="text-caption text-ink-muted block">
-              {tr('Spent with proof', 'প্রমাণসহ ব্যয়কৃত')}
+          <Card padding="p-3 sm:p-4" className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
+              {tr('Spent', 'প্রমাণসহ ব্যয়')}
             </span>
-            <span className="text-title text-brand-ink font-bold num-tabular block">
+            <span className="text-[15px] sm:text-title text-brand-ink font-bold num-tabular block truncate">
               {fmtBDT(selectedCampaign.totalOutflow)}
             </span>
           </Card>
-          <Card padding="p-4" className="space-y-1">
-            <span className="text-caption text-ink-muted block">
-              {tr('Remaining in vault', 'ভল্টে অবশিষ্ট')}
+          <Card padding="p-3 sm:p-4" className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
+              {tr('Remaining', 'অবশিষ্ট')}
             </span>
-            <span className="text-title text-positive font-bold num-tabular block">
+            <span className="text-[15px] sm:text-title text-positive font-bold num-tabular block truncate">
               {fmtBDT(selectedCampaign.heldBalance)}
             </span>
           </Card>
@@ -602,6 +602,9 @@ export default function PurposeCampaigns() {
               <input
                 id="quick-donate-amt"
                 type="number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                enterKeyHint="done"
                 min="100"
                 step="100"
                 value={quickAmount}
