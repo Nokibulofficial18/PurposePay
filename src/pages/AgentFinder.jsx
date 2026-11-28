@@ -3,11 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import {
   MapPin,
   SlidersHorizontal,
-  Map as MapIcon,
-  List,
   MapPinOff,
   ShieldCheck,
   ChevronDown,
+  RotateCcw,
 } from 'lucide-react';
 import { usePurposePay } from '../context/PurposePayContext';
 import InteractiveMapCanvas from '../components/agents/InteractiveMapCanvas';
@@ -22,11 +21,12 @@ const LIQUIDITY_RANK = { HIGH: 3, MEDIUM: 2, LOW: 1 };
 const QUICK_CASH_AMOUNTS = [2000, 5000, 10000, 22000];
 
 /*
- * Agent Finder organized around the cash-out task:
- * 1. Lead with "How much cash do you need?"
- * 2. Put location search next, and secondary filters behind "Filters"
- * 3. Start on list view on mobile with "Show map"; keep list + map side by side on desktop
- * 4. Bidirectional list ↔ map selection sync with smooth scroll & map pan
+ * Agent Finder organized top-to-bottom across the full available workspace width:
+ * 1. Amount & location filters at top (aligned to the exact same left/right edges as map & grid).
+ * 2. Full-width interactive Dhaka map immediately below (~304px desktop height; compact + expandable on mobile).
+ * 3. Filtered result count + responsive comparison card grid (3 cols when >=300px usable card width, 2 on medium, 1 on phones).
+ * 4. Steady map <-> card sync: selecting a card highlights its pin; selecting a pin highlights the card without jumping
+ *    scroll and surfaces a "View agent" action that smoothly takes the user to that card.
  */
 export default function AgentFinder() {
   const [searchParams] = useSearchParams();
@@ -38,14 +38,15 @@ export default function AgentFinder() {
   const [openOnly, setOpenOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState('DISTANCE');
-  const [mobileShowMap, setMobileShowMap] = useState(false);
+  const [mobileMapExpanded, setMobileMapExpanded] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState(agents[0] || null);
+  const [highlightedAgentId, setHighlightedAgentId] = useState(null);
   const [modalAgent, setModalAgent] = useState(null);
   const [reservingAgentId, setReservingAgentId] = useState(null);
 
   const amountInputRef = useRef(null);
-  const mapSectionRef = useRef(null);
   const cardRefs = useRef({});
+  const highlightTimerRef = useRef(null);
 
   // When arriving from Home "Cash out" (/agents?cashout=1), focus the cash amount input
   useEffect(() => {
@@ -55,6 +56,13 @@ export default function AgentFinder() {
       });
     }
   }, [searchParams]);
+
+  useEffect(
+    () => () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    },
+    []
+  );
 
   const filteredAgents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -92,19 +100,34 @@ export default function AgentFinder() {
   const activeSecondaryFiltersCount =
     (openOnly ? 1 : 0) + (verifiedOnly ? 1 : 0) + (sortBy !== 'DISTANCE' ? 1 : 0);
 
-  const handleSelectAgent = (agent, source = 'LIST') => {
+  const hasAnyActiveFilter =
+    Boolean(minPayoutAmount) || Boolean(searchQuery.trim()) || activeSecondaryFiltersCount > 0;
+
+  // Selecting either a card or a pin keeps the page scroll steady while updating selection
+  const handleSelectAgent = (agent) => {
     setSelectedAgent(agent);
-    if (source === 'MAP') {
-      const cardEl = cardRefs.current[agent.id];
-      if (cardEl && typeof cardEl.scrollIntoView === 'function') {
-        const prefersReduced =
-          typeof window !== 'undefined' &&
-          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        cardEl.scrollIntoView({
-          behavior: prefersReduced ? 'auto' : 'smooth',
-          block: 'nearest',
-        });
-      }
+  };
+
+  // Explicit "View agent" action on the map takes the user smoothly to the matching card
+  const handleViewAgentCard = (agent) => {
+    if (!agent) return;
+    setSelectedAgent(agent);
+    const wrapperEl = cardRefs.current[agent.id];
+    const cardEl = wrapperEl?.querySelector('[data-agent-id]') || wrapperEl;
+    if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      cardEl.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      cardEl.focus?.({ preventScroll: true });
+      setHighlightedAgentId(agent.id);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedAgentId(null);
+      }, 1400);
     }
   };
 
@@ -121,7 +144,7 @@ export default function AgentFinder() {
     : filteredAgents[0] || null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full">
       {/* Page Heading */}
       <div>
         <h1 className="page-heading text-ink">
@@ -138,10 +161,10 @@ export default function AgentFinder() {
       {/* Confirmed Reservation Hold Banner (rendered ONLY after reservation flow succeeds) */}
       <ActiveReservationBanner />
 
-      {/* Task Controls: 1. How much cash? → 2. Location → 3. Secondary Filters */}
+      {/* 1. Top Filters: Amount + Location + Secondary Filters */}
       <Card padding="p-4 sm:p-5" className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-          {/* 1. How much cash do you need? */}
+          {/* How much cash do you need? */}
           <div className="md:col-span-6">
             <label
               htmlFor="cashout-need-input"
@@ -173,11 +196,11 @@ export default function AgentFinder() {
             </div>
           </div>
 
-          {/* 2. Location next */}
+          {/* Location or shop name */}
           <div className="md:col-span-6">
             <label
               htmlFor="agent-location-input"
-              className="block text-caption font-medium text-ink-muted mb-1.5"
+              className="block text-body font-medium text-ink mb-1.5"
             >
               {tr('Location or shop name', 'এলাকা বা দোকানের নাম')}
             </label>
@@ -202,7 +225,7 @@ export default function AgentFinder() {
           </div>
         </div>
 
-        {/* Quick Cash Chips + Secondary "Filters" Toggle + Count */}
+        {/* Quick Cash Chips + Secondary "Filters" Toggle */}
         <div className="space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
           <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
             {QUICK_CASH_AMOUNTS.map((amt) => {
@@ -211,7 +234,9 @@ export default function AgentFinder() {
                 <button
                   key={amt}
                   type="button"
-                  onClick={() => setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))}
+                  onClick={() =>
+                    setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))
+                  }
                   aria-pressed={active}
                   className={`press-scale min-h-[40px] px-2 sm:px-3.5 py-1.5 rounded-full text-micro sm:text-caption font-medium border num-tabular ${
                     active
@@ -225,8 +250,18 @@ export default function AgentFinder() {
             })}
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2.5">
-            {/* Secondary Filters Trigger */}
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            {hasAnyActiveFilter && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="press-scale inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full text-caption font-medium text-ink-muted hover:text-ink hover:bg-surface-sunken"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{tr('Reset', 'রিসেট')}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setFiltersOpen((v) => !v)}
@@ -251,20 +286,6 @@ export default function AgentFinder() {
                 aria-hidden="true"
               />
             </button>
-
-            <span className="text-caption text-ink-muted num-tabular">
-              {isBn ? (
-                <>
-                  <strong className="font-semibold text-ink">{bnNum(filteredAgents.length)}টি</strong>{' '}
-                  এজেন্ট পাওয়া গেছে
-                </>
-              ) : (
-                <>
-                  <strong className="font-semibold text-ink">{filteredAgents.length}</strong>{' '}
-                  {filteredAgents.length === 1 ? 'agent' : 'agents'} eligible
-                </>
-              )}
-            </span>
           </div>
         </div>
 
@@ -330,103 +351,94 @@ export default function AgentFinder() {
         </div>
       </Card>
 
-      {/* Mobile View Switch: Start with list, offer "Show map" */}
-      <div className="lg:hidden flex items-center justify-between gap-2">
-        <span className="text-caption font-semibold text-ink">
-          {mobileShowMap
-            ? tr('Agent map', 'এজেন্ট ম্যাপ')
-            : tr('Nearby agents', 'কাছের এজেন্ট তালিকা')}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            setMobileShowMap((prev) => {
-              const next = !prev;
-              if (next) {
-                requestAnimationFrame(() => {
-                  const prefersReduced =
-                    typeof window !== 'undefined' &&
-                    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-                  mapSectionRef.current?.scrollIntoView({
-                    behavior: prefersReduced ? 'auto' : 'smooth',
-                    block: 'start',
-                  });
-                });
-              }
-              return next;
-            });
-          }}
-          className="press-scale inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full bg-surface-ink text-ink-inverse text-caption font-medium shadow-card"
-        >
-          {mobileShowMap ? (
-            <>
-              <List className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{tr('Show list', 'তালিকা দেখুন')}</span>
-            </>
-          ) : (
-            <>
-              <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{tr('Show map', 'ম্যাপ দেখুন')}</span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* 2. Full-Width Interactive Map Immediately Below Filters */}
+      <InteractiveMapCanvas
+        agents={filteredAgents}
+        selectedAgent={effectiveSelected}
+        onSelectAgent={handleSelectAgent}
+        onViewAgent={handleViewAgentCard}
+        mobileExpanded={mobileMapExpanded}
+        onToggleMobileExpanded={() => setMobileMapExpanded((v) => !v)}
+      />
 
-      {/* Desktop Side-by-Side List + Map / Mobile List-First */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* 3. Filtered Result Count + Responsive Comparison Card Grid Directly Below Map */}
+      <section aria-label={tr('Nearby agents', 'কাছের এজেন্ট তালিকা')} className="space-y-3.5">
         <div
-          className={`lg:col-span-5 space-y-3 ${
-            mobileShowMap ? 'hidden lg:block' : 'block'
-          }`}
+          data-testid="agent-results-header"
+          className="flex flex-wrap items-center justify-between gap-2"
         >
-          {filteredAgents.length === 0 ? (
-            <EmptyState
-              icon={<MapPinOff className="w-6 h-6" aria-hidden="true" />}
-              title={tr('No matching agents nearby', 'কাছাকাছি কোনো মিলে যাওয়া এজেন্ট নেই')}
-              description={tr(
-                'Try lowering the cash amount or resetting your filters.',
-                'টাকার পরিমাণ কমিয়ে দেখুন অথবা ফিল্টার রিসেট করুন।'
-              )}
-              actionLabel={tr('Reset filters', 'ফিল্টার রিসেট করুন')}
-              onAction={handleResetFilters}
-            />
-          ) : (
-            filteredAgents.map((agent) => (
+          <p className="text-body font-semibold text-ink num-tabular">
+            {isBn ? (
+              <>
+                <span>{bnNum(filteredAgents.length)}টি এজেন্ট পাওয়া গেছে</span>
+                {Number(minPayoutAmount) > 0 && (
+                  <span className="font-normal text-caption text-ink-muted ml-2">
+                    ({fmtBDT(minPayoutAmount)} ক্যাশ-আউটের জন্য উপযুক্ত)
+                  </span>
+                )}
+              </>
+            ) : (
+              <>
+                <span>
+                  {filteredAgents.length}{' '}
+                  {filteredAgents.length === 1 ? 'agent' : 'agents'} eligible
+                </span>
+                {Number(minPayoutAmount) > 0 && (
+                  <span className="font-normal text-caption text-ink-muted ml-2">
+                    (can cover {fmtBDT(minPayoutAmount)})
+                  </span>
+                )}
+              </>
+            )}
+          </p>
+
+          <span className="text-caption text-ink-muted">
+            {sortBy === 'LIQUIDITY'
+              ? tr('Sorted by highest cash band', 'সর্বোচ্চ ক্যাশ ব্যান্ড অনুসারে')
+              : tr('Sorted by walking distance', 'হাঁটা দূরত্ব অনুসারে')}
+          </span>
+        </div>
+
+        {filteredAgents.length === 0 ? (
+          <EmptyState
+            icon={<MapPinOff className="w-6 h-6" aria-hidden="true" />}
+            title={tr('No matching agents nearby', 'কাছাকাছি কোনো মিলে যাওয়া এজেন্ট নেই')}
+            description={tr(
+              'Try lowering the cash amount or resetting your filters.',
+              'টাকার পরিমাণ কমিয়ে দেখুন অথবা ফিল্টার রিসেট করুন।'
+            )}
+            actionLabel={tr('Reset filters', 'ফিল্টার রিসেট করুন')}
+            onAction={handleResetFilters}
+          />
+        ) : (
+          <div
+            data-testid="agent-results-grid"
+            className="grid grid-cols-1 md:grid-cols-2 min-[1376px]:grid-cols-3 gap-4 items-stretch"
+          >
+            {filteredAgents.map((agent) => (
               <div
                 key={agent.id}
                 ref={(node) => {
                   if (node) cardRefs.current[agent.id] = node;
                 }}
+                className="h-full min-w-0"
               >
                 <AgentCard
                   agent={agent}
                   isSelected={effectiveSelected?.id === agent.id}
+                  isHighlighted={highlightedAgentId === agent.id}
                   isReserving={reservingAgentId === agent.id}
                   onSelect={handleSelectAgent}
                   onReserve={(agt) => {
-                    handleSelectAgent(agt, 'LIST');
+                    handleSelectAgent(agt);
                     setModalAgent(agt);
                   }}
                 />
               </div>
-            ))
-          )}
-        </div>
-
-        <div
-          ref={mapSectionRef}
-          className={`lg:col-span-7 lg:sticky lg:top-6 scroll-mt-3 ${
-            mobileShowMap ? 'block' : 'hidden lg:block'
-          }`}
-        >
-          <InteractiveMapCanvas
-            agents={filteredAgents}
-            selectedAgent={effectiveSelected}
-            onSelectAgent={handleSelectAgent}
-            onReserveAgent={(agt) => setModalAgent(agt)}
-          />
-        </div>
-      </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <ReservationModal
         agent={modalAgent}

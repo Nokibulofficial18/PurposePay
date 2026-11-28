@@ -29,7 +29,7 @@ export default function AppShell() {
   }, [language]);
 
   const isHome = pathname === '/';
-  const isCampaigns = pathname === '/campaigns';
+  const isWideRoute = pathname === '/campaigns' || pathname === '/agents';
 
   return (
     <div className="min-h-screen bg-surface-canvas text-ink">
@@ -52,7 +52,7 @@ export default function AppShell() {
 
           <main
             className={`relative z-10 flex-1 w-full ${
-              isCampaigns
+              isWideRoute
                 ? 'px-4 sm:px-6 lg:pl-[28px] lg:pr-[40px]'
                 : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8'
             } pb-safe-main lg:pb-12 ${

@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   Footprints,
   ArrowRight,
-  Store,
   Loader2,
 } from 'lucide-react';
 import LiquidityBadge from './LiquidityBadge';
@@ -26,14 +25,16 @@ const RAIL_BN = {
 };
 
 /*
- * Scannable Agent Card:
- * - Agent name + distance/walk time on the top line
- * - Availability band + Open/Closed + last update in one clear strip
- * - Shows reservation locking progress or live hold timer when reserved
+ * Easy-to-compare Agent Card:
+ * 1. Row 1: Shop name (natural wrap for long Bengali names) + Distance
+ * 2. Row 2: Address (area · landmark)
+ * 3. Row 3: Estimated cash range, open status, and last update
+ * 4. Bottom row (mt-auto): Supported providers + bottom-aligned Reserve Cash action across every grid row
  */
 export default function AgentCard({
   agent,
   isSelected,
+  isHighlighted = false,
   isReserving = false,
   onSelect,
   onReserve,
@@ -48,21 +49,27 @@ export default function AgentCard({
   );
 
   return (
-    <div
-      onClick={() => onSelect?.(agent, 'LIST')}
-      role="button"
+    <article
+      id={`agent-card-${agent.id}`}
+      data-agent-id={agent.id}
+      data-selected={isSelected ? 'true' : 'false'}
+      onClick={() => onSelect?.(agent, 'CARD')}
       tabIndex={0}
+      aria-label={`${tr(agent.shopName, agent.shopNameBn)} — ${
+        isBn ? `${bnNum(agent.distanceMeters)} মি.` : `${agent.distanceMeters}m`
+      }`}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onSelect?.(agent, 'LIST');
+          onSelect?.(agent, 'CARD');
         }
       }}
-      className={`press-scale relative overflow-hidden p-4 rounded-card bg-surface-card cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+      className={`press-scale relative h-full flex flex-col overflow-hidden p-4 rounded-card bg-surface-card cursor-pointer transition-shadow duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
         isSelected
           ? 'shadow-raised ring-2 ring-surface-ink'
           : 'shadow-card hover:shadow-raised'
-      }`}
+      } ${isHighlighted ? 'ring-4 ring-brand/60' : ''}`}
     >
       {isSelected && (
         <span
@@ -71,64 +78,61 @@ export default function AgentCard({
         />
       )}
 
-      {/* Top Row: Name + Distance */}
+      {/* 1. First Row: Shop Name (natural wrap) + Distance */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <span
-            aria-hidden="true"
-            className="w-10 h-10 rounded-full bg-brand-soft text-brand-ink flex items-center justify-center shrink-0 mt-0.5"
-          >
-            <Store className="w-5 h-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <h3 className="text-card-title text-ink leading-snug break-words">
-                {tr(agent.shopName, agent.shopNameBn)}
-              </h3>
-              {agent.isVerified && (
-                <BadgeCheck
-                  className="w-4 h-4 text-positive shrink-0"
-                  aria-label={tr('Verified MFS Agent', 'ভেরিফায়েড এমএফএস এজেন্ট')}
-                />
-              )}
-            </div>
-            <p className="text-caption text-ink-muted mt-0.5 leading-snug">
-              {tr(agent.area, agent.areaBn)} · {tr(agent.landmark, agent.landmarkBn)}
-            </p>
-          </div>
-        </div>
+        <h3 className="text-card-title text-ink leading-snug break-words min-w-0 flex-1">
+          <span>{tr(agent.shopName, agent.shopNameBn)}</span>
+          {agent.isVerified && (
+            <BadgeCheck
+              className="inline-block w-4 h-4 text-positive ml-1.5 -mt-0.5 align-middle shrink-0"
+              aria-label={tr('Verified MFS Agent', 'ভেরিফায়েড এমএফএস এজেন্ট')}
+            />
+          )}
+        </h3>
 
         <div className="text-right shrink-0 num-tabular">
-          <span className="inline-flex items-center gap-1 text-caption font-semibold text-ink">
+          <span className="inline-flex items-center gap-1 text-caption font-semibold text-ink whitespace-nowrap">
             <Footprints className="w-3.5 h-3.5 text-brand-ink shrink-0" aria-hidden="true" />
             {isBn ? `${bnNum(agent.distanceMeters)} মি.` : `${agent.distanceMeters}m`}
           </span>
-          <p className="text-micro text-ink-muted">
+          <p className="text-micro text-ink-muted whitespace-nowrap">
             {isBn ? `${bnNum(agent.walkMinutes)} মিনিট হাঁটা` : `${agent.walkMinutes} min walk`}
           </p>
         </div>
       </div>
 
-      {/* Availability Band + Open Status + Last Update */}
+      {/* 2. Address */}
+      <p className="mt-1.5 text-caption text-ink-muted leading-snug break-words">
+        {tr(agent.area, agent.areaBn)} · {tr(agent.landmark, agent.landmarkBn)}
+      </p>
+
+      {/* 3. Estimated Cash Range, Open Status & Last Update */}
       <div
-        className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-pill px-3.5 py-2.5 ${
+        className={`mt-3 rounded-row px-3.5 py-2.5 space-y-1.5 ${
           BAND_PILL[agent.liquidityBand] || BAND_PILL.LOW
         }`}
       >
-        <LiquidityBadge band={agent.liquidityBand} showRange />
-        <div className="flex items-center gap-2 text-micro sm:text-caption text-ink num-tabular">
-          <span className="font-semibold">
+        <div>
+          <LiquidityBadge band={agent.liquidityBand} showRange />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-micro sm:text-caption text-ink num-tabular">
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <span
+              aria-hidden="true"
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                agent.isOpen ? 'bg-positive' : 'bg-ink-muted'
+              }`}
+            />
             {agent.isOpen ? tr('Open', 'খোলা') : tr('Closed', 'বন্ধ')}
           </span>
-          <span aria-hidden="true" className="opacity-40">•</span>
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 text-ink/85">
             <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             {tr(agent.freshness, agent.freshnessBn)}
           </span>
         </div>
       </div>
 
-      {/* Reservation Locking Progress or Live Hold Timer on Card */}
+      {/* Reservation Locking Progress or Live Hold Timer */}
       {isReserving && (
         <div className="mt-2.5 px-3.5 py-2 rounded-pill bg-brand-soft text-brand-ink text-caption font-medium flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -148,8 +152,8 @@ export default function AgentCard({
         </div>
       )}
 
-      {/* Rails + Primary Reservation Action */}
-      <div className="mt-3 pt-3 border-t border-line flex items-center justify-between gap-2">
+      {/* 4. Bottom-Aligned Providers + Reserve Cash Action */}
+      <div className="mt-auto pt-3 border-t border-line flex items-end justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {agent.supportedRails.map((rail) => (
             <span
@@ -179,6 +183,6 @@ export default function AgentCard({
             : tr('Closed', 'বন্ধ')}
         </Button>
       </div>
-    </div>
+    </article>
   );
 }
