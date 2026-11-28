@@ -26,6 +26,7 @@ export default function Modal({
     setDragOffset(0);
 
     triggerRef.current = document.activeElement;
+    const savedScrollY = window.scrollY;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -43,6 +44,9 @@ export default function Modal({
       cancelAnimationFrame(timer);
       window.removeEventListener('keydown', handleKey);
       document.body.style.overflow = prevOverflow;
+      if (Math.abs(window.scrollY - savedScrollY) > 1) {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+      }
       if (triggerRef.current && typeof triggerRef.current.focus === 'function') {
         requestAnimationFrame(() => {
           triggerRef.current?.focus({ preventScroll: true });

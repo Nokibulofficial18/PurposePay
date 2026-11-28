@@ -15,6 +15,7 @@ import ReservationModal from '../components/agents/ReservationModal';
 import ActiveReservationBanner from '../components/agents/ActiveReservationBanner';
 import Card from '../components/common/Card';
 import EmptyState from '../components/common/EmptyState';
+import { FlipGroup } from '../components/common/MotionPrimitives';
 import { canBandCoverAmount } from '../utils/formatters';
 
 const LIQUIDITY_RANK = { HIGH: 3, MEDIUM: 2, LOW: 1 };
@@ -45,7 +46,6 @@ export default function AgentFinder() {
   const [reservingAgentId, setReservingAgentId] = useState(null);
 
   const amountInputRef = useRef(null);
-  const cardRefs = useRef({});
   const highlightTimerRef = useRef(null);
 
   // When arriving from Home "Cash out" (/agents?cashout=1), focus the cash amount input
@@ -112,8 +112,7 @@ export default function AgentFinder() {
   const handleViewAgentCard = (agent) => {
     if (!agent) return;
     setSelectedAgent(agent);
-    const wrapperEl = cardRefs.current[agent.id];
-    const cardEl = wrapperEl?.querySelector('[data-agent-id]') || wrapperEl;
+    const cardEl = document.getElementById(`agent-card-${agent.id}`);
     if (cardEl && typeof cardEl.scrollIntoView === 'function') {
       const prefersReduced =
         typeof window !== 'undefined' &&
@@ -146,7 +145,7 @@ export default function AgentFinder() {
   return (
     <div className="space-y-5 w-full">
       {/* Page Heading */}
-      <div>
+      <div data-stage="heading">
         <h1 className="page-heading text-ink">
           {tr('Find a Cash-Out Agent', 'ক্যাশ-আউট এজেন্ট খুঁজুন')}
         </h1>
@@ -162,7 +161,8 @@ export default function AgentFinder() {
       <ActiveReservationBanner />
 
       {/* 1. Top Filters: Amount + Location + Secondary Filters */}
-      <Card padding="p-4 sm:p-5" className="space-y-4">
+      <div data-stage="controls">
+        <Card padding="p-4 sm:p-5" className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
           {/* How much cash do you need? */}
           <div className="md:col-span-6">
@@ -347,23 +347,27 @@ export default function AgentFinder() {
                 </span>
               </p>
             </div>
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       {/* 2. Full-Width Interactive Map Immediately Below Filters */}
-      <InteractiveMapCanvas
-        agents={filteredAgents}
-        selectedAgent={effectiveSelected}
-        onSelectAgent={handleSelectAgent}
-        onViewAgent={handleViewAgentCard}
-        mobileExpanded={mobileMapExpanded}
-        onToggleMobileExpanded={() => setMobileMapExpanded((v) => !v)}
-      />
+      <div data-stage="map">
+        <InteractiveMapCanvas
+          agents={filteredAgents}
+          selectedAgent={effectiveSelected}
+          onSelectAgent={handleSelectAgent}
+          onViewAgent={handleViewAgentCard}
+          mobileExpanded={mobileMapExpanded}
+          onToggleMobileExpanded={() => setMobileMapExpanded((v) => !v)}
+        />
+      </div>
 
-      {/* 3. Filtered Result Count + Responsive Comparison Card Grid Directly Below Map */}
+      {/* 3. Filtered Result Count + Responsive FLIP Comparison Card Grid Directly Below Map */}
       <section aria-label={tr('Nearby agents', 'কাছের এজেন্ট তালিকা')} className="space-y-3.5">
         <div
+          data-stage="secondary"
           data-testid="agent-results-header"
           className="flex flex-wrap items-center justify-between gap-2"
         >
@@ -411,32 +415,26 @@ export default function AgentFinder() {
             onAction={handleResetFilters}
           />
         ) : (
-          <div
+          <FlipGroup
             data-testid="agent-results-grid"
+            items={filteredAgents}
+            getKey={(agent) => agent.id}
             className="grid grid-cols-1 md:grid-cols-2 min-[1376px]:grid-cols-3 gap-4 items-stretch"
-          >
-            {filteredAgents.map((agent) => (
-              <div
-                key={agent.id}
-                ref={(node) => {
-                  if (node) cardRefs.current[agent.id] = node;
+            itemClassName="h-full min-w-0"
+            renderItem={(agent) => (
+              <AgentCard
+                agent={agent}
+                isSelected={effectiveSelected?.id === agent.id}
+                isHighlighted={highlightedAgentId === agent.id}
+                isReserving={reservingAgentId === agent.id}
+                onSelect={handleSelectAgent}
+                onReserve={(agt) => {
+                  handleSelectAgent(agt);
+                  setModalAgent(agt);
                 }}
-                className="h-full min-w-0"
-              >
-                <AgentCard
-                  agent={agent}
-                  isSelected={effectiveSelected?.id === agent.id}
-                  isHighlighted={highlightedAgentId === agent.id}
-                  isReserving={reservingAgentId === agent.id}
-                  onSelect={handleSelectAgent}
-                  onReserve={(agt) => {
-                    handleSelectAgent(agt);
-                    setModalAgent(agt);
-                  }}
-                />
-              </div>
-            ))}
-          </div>
+              />
+            )}
+          />
         )}
       </section>
 

@@ -64,9 +64,9 @@ export default function ProfileSettings() {
   } = usePurposePay();
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full">
       {/* Page Heading */}
-      <div>
+      <div data-stage="heading">
         <h1 className="page-heading text-ink">
           {tr('Profile & Settings', 'প্রোফাইল ও সেটিংস')}
         </h1>
@@ -78,100 +78,102 @@ export default function ProfileSettings() {
         </p>
       </div>
 
-      {/* 1. Identity */}
-      <Card padding="p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <UserAvatar
-              name={user.name}
-              color={user.avatarColor}
-              size="xl"
-              verified={user.kycVerified}
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-title text-ink">{tr(user.name, user.nameBn)}</h2>
-                <Badge
-                  variant="emerald"
-                  icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
-                  {tr(user.tier, user.tierBn)}
-                </Badge>
+      {/* Top Row on Wide Screens: 1. Identity (Left 7) + 2. Language (Right 5) */}
+      <div data-stage="controls" className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <Card padding="p-5 sm:p-6" className="xl:col-span-7 flex flex-col justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <UserAvatar
+                name={user.name}
+                color={user.avatarColor}
+                size="xl"
+                verified={user.kycVerified}
+              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-title text-ink">{tr(user.name, user.nameBn)}</h2>
+                  <Badge
+                    variant="emerald"
+                    icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+                  >
+                    {tr(user.tier, user.tierBn)}
+                  </Badge>
+                </div>
+                <p className="text-caption sm:text-body text-ink-muted num-tabular mt-1">
+                  {user.phone} · {tr('NID', 'জাতীয় পরিচয়পত্র')} {user.nidMasked}
+                </p>
+                <p className="text-caption text-brand-ink font-medium mt-0.5">
+                  {tr(user.linkedProvider, user.linkedProviderBn)}
+                </p>
               </div>
-              <p className="text-caption sm:text-body text-ink-muted num-tabular mt-1">
-                {user.phone} · {tr('NID', 'জাতীয় পরিচয়পত্র')} {user.nidMasked}
-              </p>
-              <p className="text-caption text-brand-ink font-medium mt-0.5">
-                {tr(user.linkedProvider, user.linkedProviderBn)}
-              </p>
+            </div>
+
+            <div className="px-4 py-3 rounded-row bg-positive-soft text-left sm:text-right shrink-0">
+              <span className="text-caption text-ink block">
+                {tr('Trust score', 'আস্থা স্কোর')}
+              </span>
+              <span className="text-title font-bold text-positive num-tabular">
+                {bnNum(user.trustScore)}/{bnNum(100)}
+              </span>
             </div>
           </div>
+        </Card>
 
-          <div className="px-4 py-3 rounded-row bg-positive-soft text-left sm:text-right shrink-0">
-            <span className="text-caption text-ink block">
-              {tr('Trust score', 'আস্থা স্কোর')}
-            </span>
-            <span className="text-title font-bold text-positive num-tabular">
-              {bnNum(user.trustScore)}/{bnNum(100)}
-            </span>
-          </div>
-        </div>
-      </Card>
+        <Card padding="p-5 sm:p-6" className="xl:col-span-5 flex flex-col justify-center">
+          <div className="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row sm:items-center xl:items-start 2xl:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+              <span className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-title text-ink">
+                  {tr('Language', 'ভাষা নির্বাচন')}
+                </h2>
+                <p className="text-caption text-ink-muted mt-0.5">
+                  {tr(
+                    'Applies immediately across balances, forms, maps, receipts, and ledgers.',
+                    'ব্যালেন্স, ফর্ম, ম্যাপ, রসিদ এবং লেজারে তাৎক্ষণিকভাবে প্রযোজ্য হয়।'
+                  )}
+                </p>
+              </div>
+            </div>
 
-      {/* 2. Language */}
-      <Card padding="p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <span className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
-              <Globe className="w-5 h-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-title text-ink">
-                {tr('Language', 'ভাষা নির্বাচন')}
-              </h2>
-              <p className="text-caption text-ink-muted mt-0.5">
-                {tr(
-                  'Applies immediately across balances, forms, maps, receipts, and ledgers.',
-                  'ব্যালেন্স, ফর্ম, ম্যাপ, রসিদ এবং লেজারে তাৎক্ষণিকভাবে প্রযোজ্য হয়।'
-                )}
-              </p>
+            {/* Equal-width segmented switch keeps keyboard focus & thumb geometry rock-steady across EN/বাং */}
+            <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-surface-sunken self-start sm:self-auto xl:self-start 2xl:self-auto shrink-0">
+              <span
+                aria-hidden="true"
+                style={{
+                  transform: language === 'bn' ? 'translateX(100%)' : 'translateX(0%)',
+                }}
+                className="motion-spatial pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-surface-ink transition-transform duration-state ease-out"
+              />
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                aria-pressed={language === 'en'}
+                className={`relative z-10 min-w-[92px] min-h-[40px] px-4 rounded-full text-caption font-semibold transition-colors duration-fast ${
+                  language === 'en' ? 'text-ink-inverse' : 'text-ink hover:text-ink/75'
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('bn')}
+                aria-pressed={language === 'bn'}
+                className={`relative z-10 min-w-[92px] min-h-[40px] px-4 rounded-full text-caption font-semibold transition-colors duration-fast ${
+                  language === 'bn' ? 'text-ink-inverse' : 'text-ink hover:text-ink/75'
+                }`}
+              >
+                বাংলা
+              </button>
             </div>
           </div>
-
-          <div className="relative inline-grid grid-cols-2 p-1 rounded-full bg-surface-sunken self-start sm:self-auto shrink-0">
-            <span
-              aria-hidden="true"
-              style={{
-                transform: language === 'bn' ? 'translateX(100%)' : 'translateX(0%)',
-              }}
-              className="motion-spatial pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-surface-ink transition-transform duration-state ease-out"
-            />
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              aria-pressed={language === 'en'}
-              className={`relative z-10 min-h-[40px] px-4 rounded-full text-caption font-semibold transition-colors duration-fast ${
-                language === 'en' ? 'text-ink-inverse' : 'text-ink hover:text-ink/75'
-              }`}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('bn')}
-              aria-pressed={language === 'bn'}
-              className={`relative z-10 min-h-[40px] px-4 rounded-full text-caption font-semibold transition-colors duration-fast ${
-                language === 'bn' ? 'text-ink-inverse' : 'text-ink hover:text-ink/75'
-              }`}
-            >
-              বাংলা
-            </button>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       {/* 3. Privacy & 4. Security */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+      <div data-stage="primary" className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <Card padding="p-5 sm:p-6" className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-full bg-brand-soft text-brand-ink flex items-center justify-center shrink-0">
@@ -297,7 +299,8 @@ export default function ProfileSettings() {
       </div>
 
       {/* Link to Dedicated Activity & Insights View */}
-      <Card padding="p-4 sm:p-5">
+      <div data-stage="secondary">
+        <Card padding="p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
@@ -323,8 +326,9 @@ export default function ProfileSettings() {
             <span>{tr('See all activity', 'সব লেনদেন দেখুন')}</span>
             <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </Link>
-        </div>
-      </Card>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

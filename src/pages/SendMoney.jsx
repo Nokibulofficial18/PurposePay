@@ -269,9 +269,9 @@ export default function SendMoney() {
   const recentContacts = recipients.slice(0, 2);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
-      {/* Page Heading */}
-      <div>
+    <div className="w-full space-y-5">
+      {/* Page Heading — aligned to common left edge while form stays comfortably narrow */}
+      <div data-stage="heading">
         <h1 className="page-heading text-ink">
           {tr('Send Money', 'টাকা পাঠান')}
         </h1>
@@ -283,9 +283,11 @@ export default function SendMoney() {
         </p>
       </div>
 
-      {/* 3-Step Progress Track (Recipient → Amount & destination → Review) */}
-      {step <= 3 && (
-        <Card padding="px-3.5 py-4 sm:px-5">
+      <div className="max-w-2xl space-y-5">
+        {/* 3-Step Progress Track (Recipient → Amount & destination → Review) */}
+        {step <= 3 && (
+          <div data-stage="controls">
+            <Card padding="px-3.5 py-4 sm:px-5">
           <div className="relative">
             <div
               aria-hidden="true"
@@ -328,10 +330,11 @@ export default function SendMoney() {
                   </li>
                 );
               })}
-            </ol>
+              </ol>
+            </div>
+          </Card>
           </div>
-        </Card>
-      )}
+        )}
 
       {/* Back Navigation (preserves entered values) */}
       {step > 1 && step <= 3 && (
@@ -353,6 +356,7 @@ export default function SendMoney() {
 
       {/* Directional Step Container */}
       <div
+        data-stage="primary"
         key={`send-step-${step}`}
         className={slideDir === 'backward' ? 'animate-slide-backward' : 'animate-slide-forward'}
       >
@@ -1073,6 +1077,7 @@ export default function SendMoney() {
             )}
           </Card>
         )}
+      </div>
       </div>
     </div>
   );

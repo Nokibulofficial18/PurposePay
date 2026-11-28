@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   ArrowDownLeft,
@@ -25,6 +25,8 @@ import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
 import LedgerRow from '../components/campaigns/LedgerRow';
 import WithdrawalRequestModal from '../components/campaigns/WithdrawalRequestModal';
+import { FlipGroup } from '../components/common/MotionPrimitives';
+import { usePrefersReducedMotion } from '../hooks/useMotion';
 
 const DAY_BN_MAP = {
   Mon: 'সোম',
@@ -59,10 +61,21 @@ function LedgerChartTooltip({ active, payload, label, fmtBDT }) {
 export default function TransparentLedger() {
   const { isBn, tr, bnNum, fmtBDT, flagshipCampaign, ledgerEntries } = usePurposePay();
 
+  const reducedMotion = usePrefersReducedMotion();
   const [filterTab, setFilterTab] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [proofModalEntry, setProofModalEntry] = useState(null);
   const [withdrawalOpen, setWithdrawalOpen] = useState(false);
+  const [animateChartOnce, setAnimateChartOnce] = useState(!reducedMotion);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setAnimateChartOnce(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setAnimateChartOnce(false), 900);
+    return () => clearTimeout(timer);
+  }, [reducedMotion]);
 
   const campaignEntries = useMemo(
     () => ledgerEntries.filter((e) => e.campaignId === flagshipCampaign.id),
@@ -134,9 +147,9 @@ export default function TransparentLedger() {
   const withdrawalCount = campaignEntries.filter((e) => e.type === 'WITHDRAWAL').length;
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full">
       {/* Page Heading */}
-      <div>
+      <div data-stage="heading">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="page-heading text-ink">
             {tr('Public Ledger', 'পাবলিক ক্যাম্পেইন লেজার')}
@@ -155,8 +168,9 @@ export default function TransparentLedger() {
 
       {/* 1. Three Clearly Labeled Figures in Exact Order: Total raised → Total spent → Remaining funds */}
       <section
+        data-stage="controls"
         aria-label={tr('Campaign fund summary', 'ক্যাম্পেইন তহবিল সারসংক্ষেপ')}
-        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5"
+        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4"
       >
         <Card tone="dark" padding="p-3.5 sm:p-5" className="space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
@@ -220,7 +234,11 @@ export default function TransparentLedger() {
       </section>
 
       {/* 2. Immediately Below: Ledger Entries + Filter & Search */}
-      <section aria-label={tr('Ledger entries', 'লেজার এন্ট্রিসমূহ')} className="space-y-3.5">
+      <section
+        data-stage="primary"
+        aria-label={tr('Ledger entries', 'লেজার এন্ট্রিসমূহ')}
+        className="space-y-3.5"
+      >
         <Card padding="p-4" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -281,7 +299,7 @@ export default function TransparentLedger() {
           </div>
         </Card>
 
-        <div className="space-y-2.5">
+        <div>
           {visibleEntries.length === 0 ? (
             <EmptyState
               icon={<FileSpreadsheet className="w-6 h-6" aria-hidden="true" />}
@@ -297,19 +315,25 @@ export default function TransparentLedger() {
               }}
             />
           ) : (
-            visibleEntries.map((entry) => (
-              <LedgerRow
-                key={entry.id}
-                entry={entry}
-                onInspectProof={(selected) => setProofModalEntry(selected)}
-              />
-            ))
+            <FlipGroup
+              data-testid="ledger-flip-list"
+              items={visibleEntries}
+              getKey={(entry) => entry.id}
+              className="space-y-2.5"
+              renderItem={(entry) => (
+                <LedgerRow
+                  entry={entry}
+                  onInspectProof={(selected) => setProofModalEntry(selected)}
+                />
+              )}
+            />
           )}
         </div>
       </section>
 
       {/* 3. After Entries: Daily Inflow vs. Outflow Chart */}
-      <Card padding="p-4 sm:p-6" className="space-y-4">
+      <div data-stage="secondary">
+        <Card padding="p-4 sm:p-6" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-title text-ink">
@@ -376,6 +400,9 @@ export default function TransparentLedger() {
                 fill="#FE754D"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={26}
+                isAnimationActive={animateChartOnce && !reducedMotion}
+                animationDuration={560}
+                animationEasing="ease-out"
               />
               <Bar
                 dataKey="withdrawalsOut"
@@ -383,6 +410,10 @@ export default function TransparentLedger() {
                 fill="#1E1E1E"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={26}
+                isAnimationActive={animateChartOnce && !reducedMotion}
+                animationDuration={560}
+                animationBegin={70}
+                animationEasing="ease-out"
               />
             </BarChart>
           </ResponsiveContainer>
@@ -404,7 +435,8 @@ export default function TransparentLedger() {
             {tr('Simulate withdrawal', 'উত্তোলন সিমুলেট করুন')}
           </Button>
         </div>
-      </Card>
+        </Card>
+      </div>
 
       {/* Full Proof Voucher Modal */}
       <Modal

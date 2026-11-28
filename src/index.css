@@ -5,10 +5,15 @@
 @layer base {
   :root {
     color-scheme: light;
-    --dur-fast: 130ms;
-    --dur-state: 220ms;
+    --dur-fast: 140ms;
+    --dur-exit: 165ms;
+    --dur-state: 230ms;
+    --dur-reposition: 280ms;
     --dur-panel: 290ms;
+    --dur-enter: 290ms;
+    --stagger-step: 38ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in: cubic-bezier(0.32, 0, 0.67, 0);
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
   }
@@ -185,6 +190,40 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  /* Sequenced route entrance choreography (plays once when route enters; never replays on state updates) */
+  @keyframes stageRiseIn {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .route-stage[data-entering='true'] [data-stage='heading'] {
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 0ms both;
+  }
+
+  .route-stage[data-entering='true'] [data-stage='controls'] {
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 45ms both;
+  }
+
+  .route-stage[data-entering='true'] [data-stage='map'],
+  .route-stage[data-entering='true'] [data-stage='primary'] {
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 85ms both;
+  }
+
+  .route-stage[data-entering='true'] [data-stage='secondary'] {
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 125ms both;
+  }
+
+  .route-stage[data-entering='true'] [data-stagger-item] {
+    animation: stageRiseIn var(--dur-enter) var(--ease-out)
+      calc(115ms + var(--stagger-idx, 0) * var(--stagger-step)) both;
+  }
 }
 
 /* Respect prefers-reduced-motion: spatial movement becomes instant while visible state feedback stays clear */
@@ -200,7 +239,9 @@
   .animate-pop-once,
   .animate-ping,
   .animate-pulse,
-  .animate-spin {
+  .animate-spin,
+  .route-stage[data-entering='true'] [data-stage],
+  .route-stage[data-entering='true'] [data-stagger-item] {
     animation: none !important;
   }
 

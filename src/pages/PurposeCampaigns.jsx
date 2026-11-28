@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -97,6 +97,49 @@ export default function PurposeCampaigns() {
   const [organizerToolsOpen, setOrganizerToolsOpen] = useState(false);
   const [barReady, setBarReady] = useState(false);
 
+  const panelsRef = useRef(null);
+  const switchAnimRef = useRef(null);
+
+  const handleSelectCampaignTab = (nextId) => {
+    if (nextId === selectedCampaign.id) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || !panelsRef.current || typeof panelsRef.current.animate !== 'function') {
+      setSelectedCampaignId(nextId);
+      return;
+    }
+
+    switchAnimRef.current?.cancel();
+    const outAnim = panelsRef.current.animate(
+      [
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        { opacity: 0, transform: 'translate3d(0, -5px, 0)' },
+      ],
+      { duration: 145, easing: 'cubic-bezier(0.32, 0, 0.67, 0)', fill: 'forwards' }
+    );
+    switchAnimRef.current = outAnim;
+    outAnim.finished
+      .catch(() => {})
+      .then(() => {
+        if (switchAnimRef.current !== outAnim) return;
+        setSelectedCampaignId(nextId);
+        requestAnimationFrame(() => {
+          outAnim.cancel();
+          if (!panelsRef.current) return;
+          const inAnim = panelsRef.current.animate(
+            [
+              { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 270, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+          switchAnimRef.current = inAnim;
+        });
+      });
+  };
+
   const [quickAmount, setQuickAmount] = useState('2000');
   const [quickNote, setQuickNote] = useState('Supporting urgent campaign goal');
   const [quickAnon, setQuickAnon] = useState(false);
@@ -173,8 +216,8 @@ export default function PurposeCampaigns() {
 
   return (
     <div className="space-y-6 w-full">
-      {/* Page Heading & Campaign Switcher — aligned to the exact same left/right edges as content */}
-      <div className="space-y-3">
+      {/* Page Heading & Stationary Campaign Switcher — aligned to the exact same left/right edges as content */}
+      <div data-stage="heading" className="space-y-3">
         <div>
           <h1 className="page-heading text-ink">
             {tr('Campaigns', 'পারপাস ক্যাম্পেইনসমূহ')}
@@ -194,9 +237,9 @@ export default function PurposeCampaigns() {
               <button
                 key={camp.id}
                 type="button"
-                onClick={() => setSelectedCampaignId(camp.id)}
+                onClick={() => handleSelectCampaignTab(camp.id)}
                 aria-pressed={active}
-                className={`press-scale min-h-[42px] px-4 py-2 rounded-full text-left shrink-0 border ${
+                className={`press-scale min-h-[42px] px-4 py-2 rounded-full text-left shrink-0 border transition-colors duration-fast ${
                   active
                     ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                     : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
@@ -211,10 +254,13 @@ export default function PurposeCampaigns() {
         </div>
       </div>
 
-      {/* Two top-aligned columns (40% / 60% with 24px gap) on wide screens; single column whenever narrower */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
+      {/* Two top-aligned columns (40% / 60% with 24px gap) on wide screens; both panels update together on tab switch */}
+      <div
+        ref={panelsRef}
+        className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start"
+      >
         {/* Left 40%: Campaign Summary, Organizer, Fundraising Progress, Donate & Share */}
-        <div className="min-w-0">
+        <div data-stage="primary" className="min-w-0">
           <Card padding="p-5 sm:p-6" className="shadow-raised space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="purpose">
@@ -329,7 +375,7 @@ export default function PurposeCampaigns() {
         </div>
 
         {/* Right 60%: Spending Summary, Ledger Link, Itemized Budget, Proof Documents & Details */}
-        <div className="min-w-0 space-y-4">
+        <div data-stage="secondary" className="min-w-0 space-y-4">
           <section
             aria-label={tr('How the money was spent', 'অর্থ কীভাবে ব্যয় হয়েছে')}
             className="space-y-4"
@@ -358,7 +404,7 @@ export default function PurposeCampaigns() {
                 </Link>
               </div>
 
-              {/* 3-Column Compact Spending Snapshot */}
+              {/* 3-Column Distinct Spending Totals: Total raised | Total spent | Remaining funds */}
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="p-3 sm:p-4 rounded-row bg-surface-canvas space-y-0.5 sm:space-y-1 min-w-0">
                   <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
@@ -368,17 +414,17 @@ export default function PurposeCampaigns() {
                     {fmtBDT(selectedCampaign.totalCollected)}
                   </span>
                 </div>
-                <div className="p-3 sm:p-4 rounded-row bg-surface-canvas space-y-0.5 sm:space-y-1 min-w-0">
-                  <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
-                    {tr('Spent', 'প্রমাণসহ ব্যয়')}
+                <div className="p-3 sm:p-4 rounded-row bg-brand-soft/65 space-y-0.5 sm:space-y-1 min-w-0">
+                  <span className="text-micro sm:text-caption text-brand-ink font-medium block leading-tight">
+                    {tr('Total spent', 'মোট ব্যয়কৃত')}
                   </span>
                   <span className="text-[15px] sm:text-title text-brand-ink font-bold num-tabular block truncate">
                     {fmtBDT(selectedCampaign.totalOutflow)}
                   </span>
                 </div>
-                <div className="p-3 sm:p-4 rounded-row bg-surface-canvas space-y-0.5 sm:space-y-1 min-w-0">
-                  <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
-                    {tr('Remaining', 'অবশিষ্ট')}
+                <div className="p-3 sm:p-4 rounded-row bg-positive-soft/75 space-y-0.5 sm:space-y-1 min-w-0">
+                  <span className="text-micro sm:text-caption text-positive font-medium block leading-tight">
+                    {tr('Remaining funds', 'অবশিষ্ট তহবিল')}
                   </span>
                   <span className="text-[15px] sm:text-title text-positive font-bold num-tabular block truncate">
                     {fmtBDT(selectedCampaign.heldBalance)}

@@ -19,6 +19,14 @@ import { usePurposePay } from '../../context/PurposePayContext';
 const USER_SVG_X = 460;
 const USER_SVG_Y = 312;
 
+// Fixed neighborhood corridor bounds (Mohakhali – Gulshan – Badda) so map zoom & position stay steady while filtering!
+const CORRIDOR_BOUNDS = {
+  minX: 250,
+  maxX: 840,
+  minY: 182,
+  maxY: 455,
+};
+
 /*
  * Full-width interactive Dhaka Cash-Out Agent map:
  * - Spans 100% content width: ~304px height on desktop, compact 180px on mobile with an Expand/Collapse toggle.
@@ -34,10 +42,11 @@ export default function InteractiveMapCanvas({
   mobileExpanded = false,
   onToggleMobileExpanded,
 }) {
-  const { language, isBn, tr, bnNum } = usePurposePay();
+  const { language, isBn, tr, bnNum, agents: allAgents } = usePurposePay();
   const [zoom, setZoom] = useState(1);
   const viewportRef = useRef(null);
   const [viewportSize, setViewportSize] = useState({ width: 1092, height: 304 });
+  const matchedIds = useMemo(() => new Set(agents.map((a) => a.id)), [agents]);
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -80,22 +89,11 @@ export default function InteractiveMapCanvas({
     const usableW = Math.max(160, W - safeLeft - safeRight);
     const usableH = Math.max(72, H - safeTop - safeBottom);
 
-    // Frame user live pin + all filtered nearby agents (fallback to default Mohakhali–Badda corridor when empty)
-    const points = [{ x: USER_SVG_X, y: USER_SVG_Y }];
-    agents.forEach((a) => {
-      points.push({ x: a.mapCoords.x * 10, y: a.mapCoords.y * 6.5 });
-    });
-
-    let minX = Math.min(...points.map((p) => p.x));
-    let maxX = Math.max(...points.map((p) => p.x));
-    let minY = Math.min(...points.map((p) => p.y));
-    let maxY = Math.max(...points.map((p) => p.y));
-
-    // Ensure a minimum neighborhood span so single-agent filters still show surrounding streets & user pin clearly
-    const spanX = Math.max(420, maxX - minX + 40);
-    const spanY = Math.max(240, maxY - minY + 32);
-    const baseCx = (minX + maxX) / 2;
-    const baseCy = (minY + maxY) / 2;
+    // Frame the full Mohakhali–Gulshan–Badda neighborhood consistently so filtering pins preserves zoom & position!
+    const spanX = CORRIDOR_BOUNDS.maxX - CORRIDOR_BOUNDS.minX + 40;
+    const spanY = CORRIDOR_BOUNDS.maxY - CORRIDOR_BOUNDS.minY + 32;
+    const baseCx = (CORRIDOR_BOUNDS.minX + CORRIDOR_BOUNDS.maxX) / 2;
+    const baseCy = (CORRIDOR_BOUNDS.minY + CORRIDOR_BOUNDS.maxY) / 2;
 
     const fitScale = Math.min(usableW / spanX, usableH / spanY, 0.95);
     const scale = fitScale * zoom;
@@ -107,8 +105,8 @@ export default function InteractiveMapCanvas({
     let worldCenterX = baseCx - (safeCenterX - W / 2) / scale;
     let worldCenterY = baseCy - (safeCenterY - H / 2) / scale;
 
-    // Keep selected pin clear of controls even when zoomed in (without shifting camera unnecessarily at default zoom)
-    if (selectedAgent) {
+    // Only nudge camera when manually zoomed in > 1 so default zoom & position remain 100% locked across filters & pin clicks
+    if (selectedAgent && zoom > 1.01) {
       const selWx = selectedAgent.mapCoords.x * 10;
       const selWy = selectedAgent.mapCoords.y * 6.5;
       const selSx = (selWx - worldCenterX) * scale + W / 2;
@@ -139,7 +137,7 @@ export default function InteractiveMapCanvas({
     });
 
     return { W, H, scale, viewBox: `${viewX} ${viewY} ${viewW} ${viewH}`, project };
-  }, [viewportSize, agents, selectedAgent, zoom]);
+  }, [viewportSize, selectedAgent, zoom]);
 
   const targetSvgX = selectedAgent ? selectedAgent.mapCoords.x * 10 : null;
   const targetSvgY = selectedAgent ? selectedAgent.mapCoords.y * 6.5 : null;
@@ -462,27 +460,37 @@ export default function InteractiveMapCanvas({
           </g>
         </svg>
 
-        {/* Agent Pins (screen-projected to exact SVG coordinates while keeping crisp 100%-scale labels) */}
-        {agents.map((agent) => {
+        {/* Agent Pins (all neighborhood pins stay at fixed geographic coordinates; filtered-out pins fade/scale out smoothly) */}
+        {(allAgents || agents).map((agent) => {
+          const isMatched = matchedIds.has(agent.id);
           const meta = getLiquidityBandMeta(agent.liquidityBand, language);
-          const active = selectedAgent?.id === agent.id;
+          const active = isMatched && selectedAgent?.id === agent.id;
           const pos = camera.project(agent.mapCoords.x * 10, agent.mapCoords.y * 6.5);
 
           return (
             <button
               key={agent.id}
               type="button"
-              data-pin-id={agent.id}
-              onClick={() => onSelectAgent?.(agent, 'MAP')}
+              data-pin-id={isMatched ? agent.id : undefined}
+              data-pin-matched={isMatched ? 'true' : 'false'}
+              tabIndex={isMatched ? 0 : -1}
+              aria-hidden={!isMatched}
+              onClick={() => {
+                if (isMatched) onSelectAgent?.(agent, 'MAP');
+              }}
               style={{
                 left: `${pos.x}px`,
                 top: `${pos.y}px`,
               }}
               aria-pressed={active}
               aria-label={`${tr(agent.shopName, agent.shopNameBn)} — ${meta.label}`}
-              className={`motion-spatial absolute -translate-x-1/2 -translate-y-1/2 min-h-[38px] sm:min-h-[42px] px-0.5 flex items-center justify-center rounded-full focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                active ? 'z-30 scale-110' : 'z-10 hover:scale-105'
-              } transition-transform duration-state ease-out`}
+              className={`motion-spatial absolute -translate-x-1/2 -translate-y-1/2 min-h-[38px] sm:min-h-[42px] px-0.5 flex items-center justify-center rounded-full focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink transition-[transform,opacity] duration-[180ms] ease-out ${
+                !isMatched
+                  ? 'opacity-0 scale-75 pointer-events-none z-0'
+                  : active
+                  ? 'opacity-100 z-30 scale-110'
+                  : 'opacity-100 z-10 hover:scale-105'
+              }`}
             >
               <div
                 className={`relative flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-colors duration-fast ${
