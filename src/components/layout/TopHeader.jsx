@@ -13,6 +13,7 @@ import { usePurposePay } from '../../context/PurposePayContext';
 export default function TopHeader() {
   const { pathname } = useLocation();
   const isHome = pathname === '/';
+  const isCampaigns = pathname === '/campaigns';
 
   const {
     t,
@@ -28,7 +29,13 @@ export default function TopHeader() {
 
   return (
     <header className="relative z-20 pt-safe">
-      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-1.5 sm:pt-3 pb-1">
+      <div
+        className={`${
+          isCampaigns
+            ? 'w-full px-4 sm:px-6 lg:pl-[28px] lg:pr-[40px]'
+            : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8'
+        } pt-1.5 sm:pt-3 pb-1`}
+      >
         <div className="flex items-center justify-between gap-2">
           {/* Left: Mobile Brand OR Desktop Greeting */}
           <div className="flex items-center gap-2.5 min-w-0">

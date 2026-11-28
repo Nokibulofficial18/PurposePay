@@ -29,6 +29,7 @@ export default function AppShell() {
   }, [language]);
 
   const isHome = pathname === '/';
+  const isCampaigns = pathname === '/campaigns';
 
   return (
     <div className="min-h-screen bg-surface-canvas text-ink">
@@ -50,7 +51,11 @@ export default function AppShell() {
           </div>
 
           <main
-            className={`relative z-10 flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pb-safe-main lg:pb-12 ${
+            className={`relative z-10 flex-1 w-full ${
+              isCampaigns
+                ? 'px-4 sm:px-6 lg:pl-[28px] lg:pr-[40px]'
+                : 'max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8'
+            } pb-safe-main lg:pb-12 ${
               isHome ? '-mt-11 sm:-mt-12' : 'pt-0.5 sm:pt-1'
             }`}
           >

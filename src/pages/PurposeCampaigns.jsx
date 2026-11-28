@@ -172,8 +172,8 @@ export default function PurposeCampaigns() {
     : selectedCampaign.guardians;
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      {/* Page Heading & Campaign Switcher */}
+    <div className="space-y-6 w-full">
+      {/* Page Heading & Campaign Switcher — aligned to the exact same left/right edges as content */}
       <div className="space-y-3">
         <div>
           <h1 className="page-heading text-ink">
@@ -187,7 +187,7 @@ export default function PurposeCampaigns() {
           </p>
         </div>
 
-        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar snap-x snap-mandatory">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {campaigns.map((camp) => {
             const active = camp.id === selectedCampaign.id;
             return (
@@ -196,7 +196,7 @@ export default function PurposeCampaigns() {
                 type="button"
                 onClick={() => setSelectedCampaignId(camp.id)}
                 aria-pressed={active}
-                className={`press-scale snap-start min-h-[42px] px-4 py-2 rounded-full text-left shrink-0 border ${
+                className={`press-scale min-h-[42px] px-4 py-2 rounded-full text-left shrink-0 border ${
                   active
                     ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                     : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
@@ -211,355 +211,369 @@ export default function PurposeCampaigns() {
         </div>
       </div>
 
-      {/* 1. Hero Card: Cause, Organizer, Amount Raised, Target, and Donor Actions */}
-      <Card padding="p-5 sm:p-6" className="shadow-raised space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="purpose">
-            {tr(selectedCampaign.category, selectedCampaign.categoryBn)}
-          </Badge>
-          <span className="inline-flex items-center gap-1.5 text-caption font-medium text-positive">
-            <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {tr('Segregated Purpose Vault', 'পৃথককৃত পারপাস ভল্ট')}
-          </span>
-        </div>
-
-        <div className="space-y-3">
-          <h2 className="page-heading text-ink">
-            {tr(selectedCampaign.title, selectedCampaign.titleBn)}
-          </h2>
-
-          {/* Verified Organizer */}
-          <div className="p-3.5 rounded-row bg-surface-canvas flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <UserAvatar
-                name={selectedCampaign.organizer.name}
-                color={selectedCampaign.organizer.avatarColor}
-                size="md"
-                verified={selectedCampaign.organizer.verified}
-              />
-              <div className="min-w-0">
-                <p className="text-card-title text-ink leading-snug">
-                  {tr('Organized by ', 'সংগঠক: ')}
-                  {tr(selectedCampaign.organizer.name, selectedCampaign.organizer.nameBn)}
-                </p>
-                <p className="text-caption text-ink-muted num-tabular">
-                  {tr(selectedCampaign.organizer.role, selectedCampaign.organizer.roleBn)} ·{' '}
-                  {selectedCampaign.organizer.maskedPhone}
-                </p>
-              </div>
-            </div>
-            <Badge variant="emerald">
-              {tr(
-                `KYC Verified · Trust ${selectedCampaign.organizer.trustScore}/100`,
-                `কেওয়াইসি যাচাইকৃত · আস্থা ${bnNum(selectedCampaign.organizer.trustScore)}/১০০`
-              )}
-            </Badge>
-          </div>
-        </div>
-
-        {/* Amount Raised & Target (numbers immediately readable from frame 0; bar animates once) */}
-        <div className="p-4 sm:p-5 rounded-row bg-surface-canvas space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <div className="num-tabular">
-              <span className="hero-balance text-positive">
-                {fmtBDT(selectedCampaign.totalCollected)}
-              </span>
-              <span className="text-body text-ink-muted ml-2">
-                {tr(
-                  `raised of ${fmtBDT(selectedCampaign.goalAmount)} target`,
-                  `সংগৃহীত (লক্ষ্য ${fmtBDT(selectedCampaign.goalAmount)})`
-                )}
+      {/* Two top-aligned columns (40% / 60% with 24px gap) on wide screens; single column whenever narrower */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
+        {/* Left 40%: Campaign Summary, Organizer, Fundraising Progress, Donate & Share */}
+        <div className="min-w-0">
+          <Card padding="p-5 sm:p-6" className="shadow-raised space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge variant="purpose">
+                {tr(selectedCampaign.category, selectedCampaign.categoryBn)}
+              </Badge>
+              <span className="inline-flex items-center gap-1.5 text-caption font-medium text-positive">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {tr('Segregated Purpose Vault', 'পৃথককৃত পারপাস ভল্ট')}
               </span>
             </div>
-            <span className="text-body font-semibold text-brand-ink num-tabular">
-              {bnNum(selectedCampaign.progressPercent)}%
-            </span>
-          </div>
 
-          <div className="w-full h-3 rounded-full bg-surface-card overflow-hidden">
-            <div
-              className="motion-spatial h-full rounded-full bg-brand-progress transition-[width] duration-panel ease-out"
-              style={{ width: barReady ? `${selectedCampaign.progressPercent}%` : '0%' }}
-            />
-          </div>
+            <div className="space-y-3">
+              <h2 className="page-heading text-ink">
+                {tr(selectedCampaign.title, selectedCampaign.titleBn)}
+              </h2>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted num-tabular">
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-brand-ink shrink-0" aria-hidden="true" />
-              {tr(
-                `${selectedCampaign.donorsCount} donors`,
-                `${bnNum(selectedCampaign.donorsCount)} জন দাতা`
-              )}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-positive shrink-0" aria-hidden="true" />
-              {tr(
-                `${selectedCampaign.daysRemaining} days left`,
-                `${bnNum(selectedCampaign.daysRemaining)} দিন বাকি`
-              )}
-            </span>
-          </div>
-        </div>
-
-        {/* Donor Actions Only */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <Button
-            variant="primary"
-            size="lg"
-            className="sm:flex-1"
-            leftIcon={<HeartHandshake className="w-5 h-5" aria-hidden="true" />}
-            onClick={() => setDonateModalOpen(true)}
-          >
-            {tr('Donate to this campaign', 'এই ক্যাম্পেইনে অনুদান দিন')}
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            leftIcon={<Share2 className="w-4 h-4" aria-hidden="true" />}
-            onClick={() => setShareModalOpen(true)}
-          >
-            {tr('Share', 'শেয়ার করুন')}
-          </Button>
-        </div>
-      </Card>
-
-      {/* 2. Directly Below: How the Money Was Spent */}
-      <section aria-label={tr('How the money was spent', 'অর্থ কীভাবে ব্যয় হয়েছে')} className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-title text-ink">
-              {tr('How the money was spent', 'সংগৃহীত অর্থ কীভাবে ব্যয় হয়েছে')}
-            </h2>
-            <p className="text-caption text-ink-muted mt-0.5">
-              {tr(
-                'Inspect itemized disbursements, hospital documents, guardian co-signatures, and the live ledger.',
-                'খাতওয়ারি ব্যয়, হাসপাতালের প্রমাণপত্র, অভিভাবক অনুমোদন এবং লাইভ পাবলিক লেজার দেখুন।'
-              )}
-            </p>
-          </div>
-          <Link
-            to="/ledger"
-            className="press-scale inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-full bg-surface-card border border-line-strong hover:bg-surface-sunken text-caption font-semibold text-brand-ink shadow-card"
-          >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{tr('Open Public Ledger', 'পাবলিক লেজার খুলুন')}</span>
-            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {/* 3-Column Compact Spending Snapshot (side-by-side even on mobile) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <Card padding="p-3 sm:p-4" className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
-              {tr('Total raised', 'মোট সংগৃহীত')}
-            </span>
-            <span className="text-[15px] sm:text-title text-ink font-bold num-tabular block truncate">
-              {fmtBDT(selectedCampaign.totalCollected)}
-            </span>
-          </Card>
-          <Card padding="p-3 sm:p-4" className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
-              {tr('Spent', 'প্রমাণসহ ব্যয়')}
-            </span>
-            <span className="text-[15px] sm:text-title text-brand-ink font-bold num-tabular block truncate">
-              {fmtBDT(selectedCampaign.totalOutflow)}
-            </span>
-          </Card>
-          <Card padding="p-3 sm:p-4" className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
-              {tr('Remaining', 'অবশিষ্ট')}
-            </span>
-            <span className="text-[15px] sm:text-title text-positive font-bold num-tabular block truncate">
-              {fmtBDT(selectedCampaign.heldBalance)}
-            </span>
-          </Card>
-        </div>
-
-        {/* Expandable 1: Budget & Disbursements (open by default) */}
-        <ExpandableSection
-          defaultOpen
-          title={tr('Budget & itemized disbursements', 'বাজেট ও খাতওয়ারি ব্যয়ের তালিকা')}
-          meta={tr(
-            `${selectedCampaign.budgetBreakdown.length} budget items · Target ${fmtBDT(
-              selectedCampaign.goalAmount
-            )}`,
-            `${bnNum(selectedCampaign.budgetBreakdown.length)}টি খাত · লক্ষ্য ${fmtBDT(
-              selectedCampaign.goalAmount
-            )}`
-          )}
-        >
-          <div className="space-y-2.5 pt-2">
-            {selectedCampaign.budgetBreakdown.map((row, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-row bg-surface-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-              >
-                <div className="space-y-1 min-w-0">
-                  <p className="text-card-title text-ink leading-snug">
-                    {tr(row.item, row.itemBn)}
-                  </p>
-                  <Badge variant={getBudgetStatusVariant(row.status)}>
-                    {tr(row.status, row.statusBn)}
-                  </Badge>
-                </div>
-                <span className="text-amount text-ink num-tabular shrink-0 sm:text-right">
-                  {fmtBDT(row.amount)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </ExpandableSection>
-
-        {/* Expandable 2: Supporting Proof Documents */}
-        <ExpandableSection
-          defaultOpen
-          title={tr('Supporting documents & receipts', 'সহায়ক প্রমাণপত্র ও রসিদসমূহ')}
-          meta={tr(
-            `${selectedCampaign.supportingDocs.length} verified documents uploaded`,
-            `${bnNum(selectedCampaign.supportingDocs.length)}টি যাচাইকৃত নথি যুক্ত`
-          )}
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            {selectedCampaign.supportingDocs.map((doc) => (
-              <div
-                key={doc.id}
-                className="p-3.5 rounded-row bg-surface-canvas flex flex-col justify-between gap-3"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="w-9 h-9 rounded-full bg-brand-soft text-brand-ink flex items-center justify-center shrink-0 mt-0.5">
-                    <FileCheck2 className="w-4 h-4" aria-hidden="true" />
-                  </span>
+              {/* Verified Organizer */}
+              <div className="p-3.5 rounded-row bg-surface-canvas flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <UserAvatar
+                    name={selectedCampaign.organizer.name}
+                    color={selectedCampaign.organizer.avatarColor}
+                    size="md"
+                    verified={selectedCampaign.organizer.verified}
+                  />
                   <div className="min-w-0">
                     <p className="text-card-title text-ink leading-snug">
-                      {tr(doc.title, doc.titleBn)}
+                      {tr('Organized by ', 'সংগঠক: ')}
+                      {tr(selectedCampaign.organizer.name, selectedCampaign.organizer.nameBn)}
                     </p>
-                    <p className="text-caption text-ink-muted mt-0.5">
-                      {tr(doc.issuer, doc.issuerBn)}
+                    <p className="text-caption text-ink-muted num-tabular">
+                      {tr(selectedCampaign.organizer.role, selectedCampaign.organizer.roleBn)} ·{' '}
+                      {selectedCampaign.organizer.maskedPhone}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
-                  <span className="text-micro font-mono text-ink-muted num-tabular truncate">
-                    {doc.docCode}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setInspectDoc(doc)}
-                    className="press-scale inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-surface-card text-caption font-semibold text-brand-ink shadow-card"
-                  >
-                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{tr('View proof', 'প্রমাণ দেখুন')}</span>
-                  </button>
-                </div>
+                <Badge variant="emerald">
+                  {tr(
+                    `KYC Verified · Trust ${selectedCampaign.organizer.trustScore}/100`,
+                    `কেওয়াইসি যাচাইকৃত · আস্থা ${bnNum(selectedCampaign.organizer.trustScore)}/১০০`
+                  )}
+                </Badge>
               </div>
-            ))}
-          </div>
-        </ExpandableSection>
+            </div>
 
-        {/* Expandable 3: Guardian Approvals */}
-        {guardianList && (
-          <ExpandableSection
-            title={tr('Guardian approvals (2-of-3 multisig)', 'অভিভাবক অনুমোদন প্যানেল (২/৩ মাল্টি-সিগ)')}
-            meta={tr(
-              'Independent verifiers must co-sign before funds leave the vault',
-              'ভল্ট থেকে অর্থ উত্তোলনের আগে স্বাধীন যাচাইকারীদের যৌথ অনুমোদন বাধ্যতামূলক'
-            )}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
-              {guardianList.map((g, idx) => (
-                <div key={idx} className="p-3.5 rounded-row bg-surface-canvas space-y-1.5">
-                  <span
-                    className={`inline-flex items-center gap-1 text-micro font-medium px-2.5 py-0.5 rounded-full ${
-                      idx < 2
-                        ? 'bg-positive-soft text-positive'
-                        : 'bg-surface-card text-settled border border-line-strong'
-                    }`}
-                  >
-                    <UserCheck className="w-3 h-3" aria-hidden="true" />
-                    {idx < 2
-                      ? tr('Co-signer active', 'সক্রিয় অনুমোদনকারী')
-                      : tr('Standby verifier', 'বিকল্প যাচাইকারী')}
+            {/* Amount Raised & Target (numbers immediately readable from frame 0; bar animates once) */}
+            <div className="p-4 sm:p-5 rounded-row bg-surface-canvas space-y-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 num-tabular min-w-0">
+                  <span className="hero-balance text-positive">
+                    {fmtBDT(selectedCampaign.totalCollected)}
                   </span>
-                  <p className="text-caption font-semibold text-ink">{g}</p>
+                  <span className="text-body text-ink-muted">
+                    {tr(
+                      `raised of ${fmtBDT(selectedCampaign.goalAmount)} target`,
+                      `সংগৃহীত (লক্ষ্য ${fmtBDT(selectedCampaign.goalAmount)})`
+                    )}
+                  </span>
                 </div>
-              ))}
+                <span className="text-body font-semibold text-brand-ink num-tabular shrink-0">
+                  {bnNum(selectedCampaign.progressPercent)}%
+                </span>
+              </div>
+
+              <div className="w-full h-3 rounded-full bg-surface-card overflow-hidden">
+                <div
+                  className="motion-spatial h-full rounded-full bg-brand-progress transition-[width] duration-panel ease-out"
+                  style={{ width: barReady ? `${selectedCampaign.progressPercent}%` : '0%' }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted num-tabular">
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-brand-ink shrink-0" aria-hidden="true" />
+                  {tr(
+                    `${selectedCampaign.donorsCount} donors`,
+                    `${bnNum(selectedCampaign.donorsCount)} জন দাতা`
+                  )}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-positive shrink-0" aria-hidden="true" />
+                  {tr(
+                    `${selectedCampaign.daysRemaining} days left`,
+                    `${bnNum(selectedCampaign.daysRemaining)} দিন বাকি`
+                  )}
+                </span>
+              </div>
             </div>
-          </ExpandableSection>
-        )}
 
-        {/* Expandable 4: Story & Timeline Updates */}
-        <ExpandableSection
-          title={tr('Case background & updates', 'উদ্যোগের বিস্তারিত ও আপডেট')}
-          meta={tr(
-            `${selectedCampaign.updates.length} verified updates`,
-            `${bnNum(selectedCampaign.updates.length)}টি যাচাইকৃত আপডেট`
-          )}
-        >
-          <div className="space-y-4 pt-2">
-            <p className="text-body text-ink-muted leading-relaxed">
-              {tr(selectedCampaign.story, selectedCampaign.storyBn)}
-            </p>
-
-            <div className="space-y-3 pt-2 border-t border-line">
-              {selectedCampaign.updates.map((upd, idx) => (
-                <div key={idx} className="relative pl-4 border-l-2 border-line-strong space-y-0.5">
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-brand"
-                  />
-                  <p className="text-micro sm:text-caption text-brand-ink font-semibold num-tabular">
-                    {tr(upd.date, upd.dateBn)}
-                  </p>
-                  <p className="text-card-title text-ink">{tr(upd.title, upd.titleBn)}</p>
-                  <p className="text-caption text-ink-muted">{tr(upd.body, upd.bodyBn)}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </ExpandableSection>
-      </section>
-
-      {/* 3. Organizer / Demo Controls (separated away from donor actions) */}
-      <div className="rounded-card border border-dashed border-line-strong bg-surface-canvas p-4">
-        <button
-          type="button"
-          onClick={() => setOrganizerToolsOpen((v) => !v)}
-          aria-expanded={organizerToolsOpen}
-          className="press-scale w-full flex items-center justify-between gap-3 text-left"
-        >
-          <span className="inline-flex items-center gap-2 text-caption font-semibold text-ink-muted">
-            <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {tr(
-              'Organizer & demo controls (simulate disbursement)',
-              'সংগঠক ও ডেমো নিয়ন্ত্রণ (অর্থ উত্তোলন সিমুলেট)'
-            )}
-          </span>
-          <ChevronDown
-            className={`w-4 h-4 text-ink-muted transition-transform duration-fast ${
-              organizerToolsOpen ? 'rotate-180' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </button>
-
-        <div className="collapse-grid" data-open={organizerToolsOpen}>
-          <div className="collapse-inner">
-            <div className="pt-3 mt-3 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-caption text-ink-muted">
-                {tr(
-                  'Test how an organizer logs a reason-documented, guardian-approved withdrawal onto the Public Ledger.',
-                  'পরীক্ষা করে দেখুন কীভাবে সংগঠক কারণ ও অভিভাবক অনুমোদনসহ একটি অর্থ উত্তোলন পাবলিক লেজারে যুক্ত করেন।'
-                )}
-              </p>
+            {/* Donor Actions Only */}
+            <div className="flex flex-wrap items-stretch gap-2.5">
+              <Button
+                variant="primary"
+                size="lg"
+                className="flex-[999_1_252px] !px-4"
+                leftIcon={<HeartHandshake className="w-5 h-5" aria-hidden="true" />}
+                onClick={() => setDonateModalOpen(true)}
+              >
+                {tr('Donate to this campaign', 'এই ক্যাম্পেইনে অনুদান দিন')}
+              </Button>
               <Button
                 variant="secondary"
-                size="sm"
-                className="shrink-0"
-                leftIcon={<PlusCircle className="w-4 h-4" aria-hidden="true" />}
-                onClick={() => setWithdrawalModalOpen(true)}
+                size="lg"
+                className="flex-[1_1_auto] !px-4"
+                leftIcon={<Share2 className="w-4 h-4" aria-hidden="true" />}
+                onClick={() => setShareModalOpen(true)}
               >
-                {tr('Simulate withdrawal', 'উত্তোলন সিমুলেট করুন')}
+                {tr('Share', 'শেয়ার করুন')}
               </Button>
+            </div>
+          </Card>
+        </div>
+
+        {/* Right 60%: Spending Summary, Ledger Link, Itemized Budget, Proof Documents & Details */}
+        <div className="min-w-0 space-y-4">
+          <section
+            aria-label={tr('How the money was spent', 'অর্থ কীভাবে ব্যয় হয়েছে')}
+            className="space-y-4"
+          >
+            {/* Top-aligned Spending Summary & Public Ledger Link Card */}
+            <Card padding="p-5 sm:p-6" className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-[240px]">
+                  <h2 className="text-title text-ink">
+                    {tr('How the money was spent', 'সংগৃহীত অর্থ কীভাবে ব্যয় হয়েছে')}
+                  </h2>
+                  <p className="text-caption text-ink-muted mt-0.5">
+                    {tr(
+                      'Inspect itemized disbursements, hospital documents, guardian co-signatures, and the live ledger.',
+                      'খাতওয়ারি ব্যয়, হাসপাতালের প্রমাণপত্র, অভিভাবক অনুমোদন এবং লাইভ পাবলিক লেজার দেখুন।'
+                    )}
+                  </p>
+                </div>
+                <Link
+                  to="/ledger"
+                  className="press-scale shrink-0 inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-full bg-surface-canvas border border-line-strong hover:bg-surface-sunken text-caption font-semibold text-brand-ink"
+                >
+                  <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{tr('Open Public Ledger', 'পাবলিক লেজার খুলুন')}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
+
+              {/* 3-Column Compact Spending Snapshot */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="p-3 sm:p-4 rounded-row bg-surface-canvas space-y-0.5 sm:space-y-1 min-w-0">
+                  <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
+                    {tr('Total raised', 'মোট সংগৃহীত')}
+                  </span>
+                  <span className="text-[15px] sm:text-title text-ink font-bold num-tabular block truncate">
+                    {fmtBDT(selectedCampaign.totalCollected)}
+                  </span>
+                </div>
+                <div className="p-3 sm:p-4 rounded-row bg-surface-canvas space-y-0.5 sm:space-y-1 min-w-0">
+                  <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
+                    {tr('Spent', 'প্রমাণসহ ব্যয়')}
+                  </span>
+                  <span className="text-[15px] sm:text-title text-brand-ink font-bold num-tabular block truncate">
+                    {fmtBDT(selectedCampaign.totalOutflow)}
+                  </span>
+                </div>
+                <div className="p-3 sm:p-4 rounded-row bg-surface-canvas space-y-0.5 sm:space-y-1 min-w-0">
+                  <span className="text-micro sm:text-caption text-ink-muted block leading-tight">
+                    {tr('Remaining', 'অবশিষ্ট')}
+                  </span>
+                  <span className="text-[15px] sm:text-title text-positive font-bold num-tabular block truncate">
+                    {fmtBDT(selectedCampaign.heldBalance)}
+                  </span>
+                </div>
+              </div>
+            </Card>
+
+            {/* Expandable 1: Budget & Disbursements (open by default) */}
+            <ExpandableSection
+              defaultOpen
+              title={tr('Budget & itemized disbursements', 'বাজেট ও খাতওয়ারি ব্যয়ের তালিকা')}
+              meta={tr(
+                `${selectedCampaign.budgetBreakdown.length} budget items · Target ${fmtBDT(
+                  selectedCampaign.goalAmount
+                )}`,
+                `${bnNum(selectedCampaign.budgetBreakdown.length)}টি খাত · লক্ষ্য ${fmtBDT(
+                  selectedCampaign.goalAmount
+                )}`
+              )}
+            >
+              <div className="space-y-2.5 pt-2">
+                {selectedCampaign.budgetBreakdown.map((row, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-row bg-surface-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <p className="text-card-title text-ink leading-snug">
+                        {tr(row.item, row.itemBn)}
+                      </p>
+                      <Badge variant={getBudgetStatusVariant(row.status)}>
+                        {tr(row.status, row.statusBn)}
+                      </Badge>
+                    </div>
+                    <span className="text-amount text-ink num-tabular shrink-0 sm:text-right">
+                      {fmtBDT(row.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </ExpandableSection>
+
+            {/* Expandable 2: Supporting Proof Documents */}
+            <ExpandableSection
+              defaultOpen
+              title={tr('Supporting documents & receipts', 'সহায়ক প্রমাণপত্র ও রসিদসমূহ')}
+              meta={tr(
+                `${selectedCampaign.supportingDocs.length} verified documents uploaded`,
+                `${bnNum(selectedCampaign.supportingDocs.length)}টি যাচাইকৃত নথি যুক্ত`
+              )}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {selectedCampaign.supportingDocs.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="p-3.5 rounded-row bg-surface-canvas flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="w-9 h-9 rounded-full bg-brand-soft text-brand-ink flex items-center justify-center shrink-0 mt-0.5">
+                        <FileCheck2 className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-card-title text-ink leading-snug">
+                          {tr(doc.title, doc.titleBn)}
+                        </p>
+                        <p className="text-caption text-ink-muted mt-0.5">
+                          {tr(doc.issuer, doc.issuerBn)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                      <span className="text-micro font-mono text-ink-muted num-tabular truncate">
+                        {doc.docCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInspectDoc(doc)}
+                        className="press-scale inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-surface-card text-caption font-semibold text-brand-ink shadow-card"
+                      >
+                        <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{tr('View proof', 'প্রমাণ দেখুন')}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ExpandableSection>
+
+            {/* Expandable 3: Guardian Approvals */}
+            {guardianList && (
+              <ExpandableSection
+                title={tr('Guardian approvals (2-of-3 multisig)', 'অভিভাবক অনুমোদন প্যানেল (২/৩ মাল্টি-সিগ)')}
+                meta={tr(
+                  'Independent verifiers must co-sign before funds leave the vault',
+                  'ভল্ট থেকে অর্থ উত্তোলনের আগে স্বাধীন যাচাইকারীদের যৌথ অনুমোদন বাধ্যতামূলক'
+                )}
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                  {guardianList.map((g, idx) => (
+                    <div key={idx} className="p-3.5 rounded-row bg-surface-canvas space-y-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 text-micro font-medium px-2.5 py-0.5 rounded-full ${
+                          idx < 2
+                            ? 'bg-positive-soft text-positive'
+                            : 'bg-surface-card text-settled border border-line-strong'
+                        }`}
+                      >
+                        <UserCheck className="w-3 h-3" aria-hidden="true" />
+                        {idx < 2
+                          ? tr('Co-signer active', 'সক্রিয় অনুমোদনকারী')
+                          : tr('Standby verifier', 'বিকল্প যাচাইকারী')}
+                      </span>
+                      <p className="text-caption font-semibold text-ink">{g}</p>
+                    </div>
+                  ))}
+                </div>
+              </ExpandableSection>
+            )}
+
+            {/* Expandable 4: Story & Timeline Updates */}
+            <ExpandableSection
+              title={tr('Case background & updates', 'উদ্যোগের বিস্তারিত ও আপডেট')}
+              meta={tr(
+                `${selectedCampaign.updates.length} verified updates`,
+                `${bnNum(selectedCampaign.updates.length)}টি যাচাইকৃত আপডেট`
+              )}
+            >
+              <div className="space-y-4 pt-2">
+                <p className="text-body text-ink-muted leading-relaxed">
+                  {tr(selectedCampaign.story, selectedCampaign.storyBn)}
+                </p>
+
+                <div className="space-y-3 pt-2 border-t border-line">
+                  {selectedCampaign.updates.map((upd, idx) => (
+                    <div key={idx} className="relative pl-4 border-l-2 border-line-strong space-y-0.5">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-brand"
+                      />
+                      <p className="text-micro sm:text-caption text-brand-ink font-semibold num-tabular">
+                        {tr(upd.date, upd.dateBn)}
+                      </p>
+                      <p className="text-card-title text-ink">{tr(upd.title, upd.titleBn)}</p>
+                      <p className="text-caption text-ink-muted">{tr(upd.body, upd.bodyBn)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </ExpandableSection>
+          </section>
+
+          {/* 3. Organizer / Demo Controls (separated away from donor actions) */}
+          <div className="rounded-card border border-dashed border-line-strong bg-surface-canvas p-4">
+            <button
+              type="button"
+              onClick={() => setOrganizerToolsOpen((v) => !v)}
+              aria-expanded={organizerToolsOpen}
+              className="press-scale w-full flex items-center justify-between gap-3 text-left"
+            >
+              <span className="inline-flex items-center gap-2 text-caption font-semibold text-ink-muted">
+                <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {tr(
+                  'Organizer & demo controls (simulate disbursement)',
+                  'সংগঠক ও ডেমো নিয়ন্ত্রণ (অর্থ উত্তোলন সিমুলেট)'
+                )}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-ink-muted transition-transform duration-fast ${
+                  organizerToolsOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div className="collapse-grid" data-open={organizerToolsOpen}>
+              <div className="collapse-inner">
+                <div className="pt-3 mt-3 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-caption text-ink-muted">
+                    {tr(
+                      'Test how an organizer logs a reason-documented, guardian-approved withdrawal onto the Public Ledger.',
+                      'পরীক্ষা করে দেখুন কীভাবে সংগঠক কারণ ও অভিভাবক অনুমোদনসহ একটি অর্থ উত্তোলন পাবলিক লেজারে যুক্ত করেন।'
+                    )}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0"
+                    leftIcon={<PlusCircle className="w-4 h-4" aria-hidden="true" />}
+                    onClick={() => setWithdrawalModalOpen(true)}
+                  >
+                    {tr('Simulate withdrawal', 'উত্তোলন সিমুলেট করুন')}
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
