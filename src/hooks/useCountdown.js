@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { formatCountdown } from '../utils/formatters';
 
-export function useCountdown(expiresAt, totalDurationSec = 900) {
+export function useCountdown(expiresAt, totalDurationSec = 900, lang = 'en') {
   const computeRemaining = () => {
     if (!expiresAt) return 0;
     const diffMs = new Date(expiresAt).getTime() - Date.now();
@@ -37,7 +37,7 @@ export function useCountdown(expiresAt, totalDurationSec = 900) {
 
   return {
     remainingSeconds,
-    formatted: formatCountdown(remainingSeconds),
+    formatted: formatCountdown(remainingSeconds, lang),
     progressPercent,
     isExpired: Boolean(expiresAt) && remainingSeconds <= 0,
   };

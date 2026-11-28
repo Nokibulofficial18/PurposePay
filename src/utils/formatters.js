@@ -1,24 +1,36 @@
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
 /**
- * Formats a number in Bangladeshi Taka (৳) using South Asian lakh/crore grouping (e.g., ৳1,00,000)
+ * Converts ASCII digits 0-9 into Bengali numerals ০-৯ when needed
  */
-export function formatBDT(amount, { showSign = false, compact = false } = {}) {
+export function toBanglaDigits(input) {
+  if (input === null || input === undefined) return '';
+  return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+/**
+ * Formats a number in Bangladeshi Taka (৳) using South Asian lakh/crore grouping (e.g., ৳1,00,000 / ৳১,০০,০০০)
+ */
+export function formatBDT(amount, { showSign = false, compact = false, lang = 'en' } = {}) {
   const numeric = Number(amount) || 0;
   const absVal = Math.abs(numeric);
 
   if (compact && absVal >= 100000) {
     const lakh = (absVal / 100000).toFixed(absVal % 100000 === 0 ? 0 : 2);
     const prefix = showSign ? (numeric >= 0 ? '+৳' : '-৳') : numeric < 0 ? '-৳' : '৳';
-    return `${prefix}${lakh}L`;
+    const raw = lang === 'bn' ? `${prefix}${lakh} লক্ষ` : `${prefix}${lakh}L`;
+    return lang === 'bn' ? toBanglaDigits(raw) : raw;
   }
 
   const formatted = new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0,
   }).format(Math.round(absVal));
 
-  if (showSign) {
-    return `${numeric >= 0 ? '+' : '-'}৳${formatted}`;
-  }
-  return `${numeric < 0 ? '-' : ''}৳${formatted}`;
+  const out = showSign
+    ? `${numeric >= 0 ? '+' : '-'}৳${formatted}`
+    : `${numeric < 0 ? '-' : ''}৳${formatted}`;
+
+  return lang === 'bn' ? toBanglaDigits(out) : out;
 }
 
 export function generateTxnId(prefix = 'PP') {
@@ -34,15 +46,27 @@ export function generateReservationCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
-export function formatCountdown(totalSeconds) {
+export function formatCountdown(totalSeconds, lang = 'en') {
   const clamped = Math.max(0, Math.floor(totalSeconds));
   const mins = String(Math.floor(clamped / 60)).padStart(2, '0');
   const secs = String(clamped % 60).padStart(2, '0');
-  return `${mins}:${secs}`;
+  const str = `${mins}:${secs}`;
+  return lang === 'bn' ? toBanglaDigits(str) : str;
 }
 
-export function formatTimestamp(dateInput = new Date()) {
+export function formatTimestamp(dateInput = new Date(), lang = 'en') {
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (lang === 'bn') {
+    const bnStr = date.toLocaleString('bn-BD', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+    return bnStr;
+  }
   return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -64,13 +88,15 @@ export function maskPhoneNumber(phone) {
   return phone;
 }
 
-export function getLiquidityBandMeta(band) {
+export function getLiquidityBandMeta(band, lang = 'en') {
+  const isBn = lang === 'bn';
   switch (band) {
     case 'HIGH':
       return {
         band: 'HIGH',
-        label: 'High Liquidity',
-        rangeText: 'Above ৳20,000',
+        bandDisplay: isBn ? 'উচ্চ' : 'HIGH',
+        label: isBn ? 'উচ্চ ক্যাশ তারল্য' : 'High Liquidity',
+        rangeText: isBn ? '৳২০,০০০-এর বেশি' : 'Above ৳20,000',
         maxGuaranteed: 50000,
         minCovered: 20001,
         maxReservable: 25000,
@@ -81,8 +107,9 @@ export function getLiquidityBandMeta(band) {
     case 'MEDIUM':
       return {
         band: 'MEDIUM',
-        label: 'Medium Liquidity',
-        rangeText: '৳5,000 – ৳20,000',
+        bandDisplay: isBn ? 'মাঝারি' : 'MEDIUM',
+        label: isBn ? 'মাঝারি ক্যাশ তারল্য' : 'Medium Liquidity',
+        rangeText: isBn ? '৳৫,০০০ – ৳২০,০০০' : '৳5,000 – ৳20,000',
         maxGuaranteed: 20000,
         minCovered: 5000,
         maxReservable: 20000,
@@ -94,8 +121,9 @@ export function getLiquidityBandMeta(band) {
     default:
       return {
         band: 'LOW',
-        label: 'Low Liquidity',
-        rangeText: 'Below ৳5,000',
+        bandDisplay: isBn ? 'স্বল্প' : 'LOW',
+        label: isBn ? 'স্বল্প ক্যাশ তারল্য' : 'Low Liquidity',
+        rangeText: isBn ? '৳৫,০০০-এর নিচে' : 'Below ৳5,000',
         maxGuaranteed: 4500,
         minCovered: 500,
         maxReservable: 4500,
@@ -106,10 +134,6 @@ export function getLiquidityBandMeta(band) {
   }
 }
 
-/**
- * Checks whether an agent's liquidity band can cover a user's requested BDT amount.
- * HIGH covers up to ৳50,000 (guaranteed > ৳20,000), MEDIUM covers up to ৳20,000, LOW covers below ৳5,000 (up to ৳4,500).
- */
 export function canBandCoverAmount(band, requestedAmount) {
   const amt = Number(requestedAmount) || 0;
   if (amt <= 0) return true;

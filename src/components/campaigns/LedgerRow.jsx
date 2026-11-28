@@ -7,9 +7,10 @@ import {
   EyeOff,
 } from 'lucide-react';
 import Badge from '../common/Badge';
-import { formatBDT } from '../../utils/formatters';
+import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function LedgerRow({ entry, onInspectProof }) {
+  const { tr, fmtBDT } = usePurposePay();
   const isDonation = entry.type === 'DONATION';
 
   return (
@@ -40,10 +41,14 @@ export default function LedgerRow({ entry, onInspectProof }) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Badge variant={isDonation ? 'emerald' : 'sky'}>
-                {isDonation ? 'DONATION IN' : 'WITHDRAWAL OUT'}
+                {isDonation
+                  ? tr('DONATION IN', 'অনুদান জমা')
+                  : tr('WITHDRAWAL OUT', 'অর্থ উত্তোলন')}
               </Badge>
             </div>
-            <p className="text-[11px] text-ink-muted num-tabular mt-1">{entry.timestamp}</p>
+            <p className="text-[11px] text-ink-muted num-tabular mt-1">
+              {tr(entry.timestamp, entry.timestampBn)}
+            </p>
             <p className="text-[10px] font-mono text-ink-subtle num-tabular">{entry.txnId}</p>
           </div>
         </div>
@@ -52,21 +57,27 @@ export default function LedgerRow({ entry, onInspectProof }) {
         <div className="lg:col-span-3 min-w-0">
           <p className="text-xs sm:text-sm font-bold text-ink-primary flex items-center gap-1.5 truncate">
             {entry.isAnonymous && <EyeOff className="w-3.5 h-3.5 text-ink-muted shrink-0" />}
-            <span className="truncate">{entry.actorName}</span>
+            <span className="truncate">{tr(entry.actorName, entry.actorNameBn)}</span>
           </p>
-          <p className="text-[11px] text-ink-muted mt-0.5 truncate">{entry.method}</p>
+          <p className="text-[11px] text-ink-muted mt-0.5 truncate">
+            {tr(entry.method, entry.methodBn)}
+          </p>
         </div>
 
         {/* Col 7-10: Stated Reason & Status */}
         <div className="lg:col-span-4 min-w-0">
-          <p className="text-xs text-ink-primary leading-relaxed">{entry.reason}</p>
+          <p className="text-xs text-ink-primary leading-relaxed">
+            {tr(entry.reason, entry.reasonBn)}
+          </p>
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-liquidity-high">
               <ShieldCheck className="w-3.5 h-3.5" />
-              {entry.status}
+              {tr(entry.status, entry.statusBn)}
             </span>
             {entry.guardianBadge && (
-              <Badge variant="purpose">{entry.guardianBadge}</Badge>
+              <Badge variant="purpose">
+                {tr(entry.guardianBadge, entry.guardianBadgeBn)}
+              </Badge>
             )}
           </div>
         </div>
@@ -79,7 +90,7 @@ export default function LedgerRow({ entry, onInspectProof }) {
             }`}
           >
             {isDonation ? '+' : '-'}
-            {formatBDT(entry.amount)}
+            {fmtBDT(entry.amount)}
           </span>
 
           <button

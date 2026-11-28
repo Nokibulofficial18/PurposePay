@@ -22,21 +22,25 @@ import Card from '../components/common/Card';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import DemoBanner from '../components/common/DemoBanner';
-import { formatBDT, maskPhoneNumber } from '../utils/formatters';
+import { maskPhoneNumber } from '../utils/formatters';
 
 const STEPS = [
-  { num: 1, label: 'Recipient' },
-  { num: 2, label: 'Profile' },
-  { num: 3, label: 'Wallet' },
-  { num: 4, label: 'Amount' },
-  { num: 5, label: 'Confirm' },
-  { num: 6, label: 'Receipt' },
+  { num: 1, label: 'Recipient', labelBn: 'প্রাপক' },
+  { num: 2, label: 'Profile', labelBn: 'প্রোফাইল' },
+  { num: 3, label: 'Wallet', labelBn: 'ওয়ালেট' },
+  { num: 4, label: 'Amount', labelBn: 'পরিমাণ' },
+  { num: 5, label: 'Confirm', labelBn: 'নিশ্চিতকরণ' },
+  { num: 6, label: 'Receipt', labelBn: 'রসিদ' },
 ];
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 2500, 5000];
 
 export default function SendMoney() {
   const {
+    isBn,
+    tr,
+    bnNum,
+    fmtBDT,
     user,
     recipients,
     campaigns,
@@ -107,13 +111,16 @@ export default function SendMoney() {
       const customRecipient = {
         id: `rec-custom-${Date.now()}`,
         name: 'Verified MFS Account Holder',
+        nameBn: 'ভেরিফায়েড এমএফএস গ্রাহক',
         phone: phoneInput.trim(),
         maskedPhone: maskPhoneNumber(phoneInput.trim()),
         roleTag: 'Personal Wallet Only',
+        roleTagBn: 'শুধুমাত্র পার্সোনাল ওয়ালেট',
         avatarColor: 'slate',
         kycVerified: true,
         trustScore: 91,
         accountAge: '1.5 yrs on MFS',
+        accountAgeBn: '১.৫ বছর ধরে এমএফএস ব্যবহারকারী',
         activeCampaignId: null,
       };
       setSelectedRecipient(customRecipient);
@@ -123,7 +130,10 @@ export default function SendMoney() {
     }
 
     setError(
-      'Enter a valid 11-digit Bangladesh mobile number or choose a quick demo recipient below.'
+      tr(
+        'Enter a valid 11-digit Bangladesh mobile number or choose a quick demo recipient below.',
+        'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন অথবা নিচ থেকে একটি ডেমো প্রাপক বেছে নিন।'
+      )
     );
   };
 
@@ -132,12 +142,16 @@ export default function SendMoney() {
     setError('');
     const numeric = Number(amount);
     if (!numeric || numeric < 50) {
-      setError('Minimum transfer amount is ৳50.');
+      setError(tr('Minimum transfer amount is ৳50.', 'সর্বনিম্ন পাঠানোর পরিমাণ ৳৫০।'));
       return;
     }
     if (numeric > user.personalBalance) {
       setError(
-        `Insufficient Personal Wallet balance (${formatBDT(user.personalBalance)} available).`
+        isBn
+          ? `পার্সোনাল ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই (বর্তমান ব্যালেন্স ${fmtBDT(
+              user.personalBalance
+            )})।`
+          : `Insufficient Personal Wallet balance (${fmtBDT(user.personalBalance)} available).`
       );
       return;
     }
@@ -148,7 +162,12 @@ export default function SendMoney() {
     e.preventDefault();
     setError('');
     if (pin !== '1234') {
-      setError('Invalid demo PIN. Enter 1234 to authorize this simulated transfer.');
+      setError(
+        tr(
+          'Invalid demo PIN. Enter 1234 to authorize this simulated transfer.',
+          'ভুল ডেমো পিন। সিমুলেটেড লেনদেন সম্পন্ন করতে 1234 দিন।'
+        )
+      );
       return;
     }
 
@@ -190,10 +209,13 @@ export default function SendMoney() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
-            Send Money · Dual-Wallet Routing
+            {tr('Send Money · Dual-Wallet Routing', 'টাকা পাঠান · ডুয়াল-ওয়ালেট রাউটিং')}
           </h1>
           <p className="text-xs sm:text-sm text-ink-muted mt-1">
-            Route funds privately to a Personal Wallet or transparently into a Public Purpose Ledger.
+            {tr(
+              'Route funds privately to a Personal Wallet or transparently into a Public Purpose Ledger.',
+              'ব্যক্তিগত প্রয়োজনে পার্সোনাল ওয়ালেটে অথবা স্বচ্ছতার সাথে পাবলিক পারপাস লেজারে টাকা পাঠান।'
+            )}
           </p>
         </div>
         <DemoBanner compact />
@@ -202,7 +224,6 @@ export default function SendMoney() {
       {/* Connected Multi-Step Progress Track */}
       <div className="p-4 sm:p-5 rounded-2xl surface-elevated">
         <div className="relative">
-          {/* Background Connector Rail */}
           <div
             aria-hidden="true"
             className="absolute left-6 right-6 top-4 h-0.5 bg-white/10 rounded-full"
@@ -228,7 +249,7 @@ export default function SendMoney() {
                         : 'bg-[#0D1323] text-ink-subtle border-white/12'
                     }`}
                   >
-                    {isDone ? '✓' : s.num}
+                    {isDone ? '✓' : bnNum(s.num)}
                   </div>
                   <span
                     className={`text-[10px] sm:text-[11px] font-semibold mt-1.5 truncate max-w-full ${
@@ -239,7 +260,7 @@ export default function SendMoney() {
                         : 'text-ink-subtle'
                     }`}
                   >
-                    {s.label}
+                    {tr(s.label, s.labelBn)}
                   </span>
                 </div>
               );
@@ -248,7 +269,7 @@ export default function SendMoney() {
         </div>
       </div>
 
-      {/* Back Button (Steps 2-5) */}
+      {/* Back Button */}
       {step > 1 && step < 6 && (
         <div>
           <button
@@ -260,7 +281,9 @@ export default function SendMoney() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-xs font-semibold text-ink-muted hover:text-ink-primary transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Step {step - 1}</span>
+            <span>
+              {tr(`Back to Step ${step - 1}`, `ধাপ ${bnNum(step - 1)}-এ ফিরে যান`)}
+            </span>
           </button>
         </div>
       )}
@@ -269,12 +292,15 @@ export default function SendMoney() {
       {step === 1 && (
         <Card className="space-y-5">
           <div>
-            <Badge variant="purpose">Step 1 of 6</Badge>
+            <Badge variant="purpose">{tr('Step 1 of 6', 'ধাপ ১ / ৬')}</Badge>
             <h2 className="text-lg font-extrabold text-ink-primary mt-2">
-              Enter Recipient Mobile Number
+              {tr('Enter Recipient Mobile Number', 'প্রাপকের মোবাইল নম্বর দিন')}
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Test both routing paths in one click using the verified demo accounts below.
+              {tr(
+                'Test both routing paths in one click using the verified demo accounts below.',
+                'নিচের যাচাইকৃত ডেমো অ্যাকাউন্টগুলো ব্যবহার করে এক ক্লিকেই উভয় ধরনের ওয়ালেট রাউটিং পরীক্ষা করুন।'
+              )}
             </p>
           </div>
 
@@ -289,7 +315,7 @@ export default function SendMoney() {
                   setError('');
                 }}
                 placeholder="+880 1711-394820"
-                aria-label="Recipient mobile number"
+                aria-label={tr('Recipient mobile number', 'প্রাপকের মোবাইল নম্বর')}
                 className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-canvas border border-white/15 focus:border-purpose focus:outline-none text-sm sm:text-base font-semibold text-ink-primary num-tabular"
               />
             </div>
@@ -308,7 +334,7 @@ export default function SendMoney() {
               fullWidth
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              Verify Recipient Account
+              {tr('Verify Recipient Account', 'প্রাপকের অ্যাকাউন্ট যাচাই করুন')}
             </Button>
           </form>
 
@@ -316,7 +342,9 @@ export default function SendMoney() {
           <div className="pt-3 border-t border-white/[0.07] space-y-3">
             <p className="text-xs font-bold text-ink-muted flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>One-Click Judge Test Recipients:</span>
+              <span>
+                {tr('One-Click Judge Test Recipients:', 'এক ক্লিকে পরীক্ষার জন্য ডেমো প্রাপক:')}
+              </span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {recipients.map((rec) => {
@@ -340,7 +368,7 @@ export default function SendMoney() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs sm:text-sm font-bold text-ink-primary truncate">
-                        {rec.name}
+                        {tr(rec.name, rec.nameBn)}
                       </p>
                       <p className="text-[11px] font-mono text-ink-muted num-tabular">
                         {rec.phone}
@@ -352,7 +380,7 @@ export default function SendMoney() {
                             : 'bg-white/10 text-ink-muted'
                         }`}
                       >
-                        {rec.roleTag}
+                        {tr(rec.roleTag, rec.roleTagBn)}
                       </span>
                     </div>
                   </button>
@@ -367,12 +395,17 @@ export default function SendMoney() {
       {step === 2 && selectedRecipient && (
         <Card className="space-y-5">
           <div>
-            <Badge variant="emerald">Step 2 of 6 · Identity Verified</Badge>
+            <Badge variant="emerald">
+              {tr('Step 2 of 6 · Identity Verified', 'ধাপ ২ / ৬ · পরিচয় যাচাইকৃত')}
+            </Badge>
             <h2 className="text-lg font-extrabold text-ink-primary mt-2">
-              Confirm Verified Recipient Profile
+              {tr('Confirm Verified Recipient Profile', 'যাচাইকৃত প্রাপকের প্রোফাইল নিশ্চিত করুন')}
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              PurposePay verifies recipient KYC metadata before exposing wallet routing options.
+              {tr(
+                'PurposePay verifies recipient KYC metadata before exposing wallet routing options.',
+                'ওয়ালেট রাউটিং অপশন দেখানোর আগেই পারপাস-পে প্রাপকের কেওয়াইসি তথ্য যাচাই করে নেয়।'
+              )}
             </p>
           </div>
 
@@ -387,22 +420,23 @@ export default function SendMoney() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-extrabold text-ink-primary">
-                    {selectedRecipient.name}
+                    {tr(selectedRecipient.name, selectedRecipient.nameBn)}
                   </h3>
-                  <Badge variant="emerald">KYC Verified</Badge>
+                  <Badge variant="emerald">{tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}</Badge>
                 </div>
                 <p className="text-xs text-ink-muted num-tabular mt-0.5">
-                  {selectedRecipient.maskedPhone} · {selectedRecipient.accountAge}
+                  {selectedRecipient.maskedPhone} ·{' '}
+                  {tr(selectedRecipient.accountAge, selectedRecipient.accountAgeBn)}
                 </p>
               </div>
             </div>
 
             <div className="px-4 py-2.5 rounded-xl bg-liquidity-high/10 border border-liquidity-high/30 text-left sm:text-right">
               <span className="text-[10px] uppercase tracking-wider text-ink-muted block">
-                Trust Score
+                {tr('Trust Score', 'আস্থা স্কোর')}
               </span>
               <span className="text-xl font-extrabold text-liquidity-high num-tabular">
-                {selectedRecipient.trustScore}/100
+                {bnNum(selectedRecipient.trustScore)}/{bnNum(100)}
               </span>
             </div>
           </div>
@@ -412,17 +446,28 @@ export default function SendMoney() {
               <HeartHandshake className="w-4 h-4 text-purpose-light shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold text-ink-primary">
-                  Active Verified Purpose Wallet Detected: “{recipientCampaign.title}”
+                  {tr(
+                    `Active Verified Purpose Wallet Detected: “${recipientCampaign.title}”`,
+                    `সক্রিয় ভেরিফায়েড পারপাস ওয়ালেট পাওয়া গেছে: “${
+                      recipientCampaign.titleBn || recipientCampaign.title
+                    }”`
+                  )}
                 </p>
                 <p className="text-ink-muted mt-0.5 leading-relaxed">
-                  In the next step, you can choose between sending privately to{' '}
-                  {selectedRecipient.name}’s Personal Wallet or contributing transparently to this segregated Purpose Wallet.
+                  {isBn
+                    ? `পরবর্তী ধাপে আপনি ${
+                        selectedRecipient.nameBn || selectedRecipient.name
+                      }-এর ব্যক্তিগত পার্সোনাল ওয়ালেটে অথবা এই পৃথককৃত পারপাস ওয়ালেটে স্বচ্ছভাবে টাকা পাঠানোর অপশন বেছে নিতে পারবেন।`
+                    : `In the next step, you can choose between sending privately to ${selectedRecipient.name}’s Personal Wallet or contributing transparently to this segregated Purpose Wallet.`}
                 </p>
               </div>
             </div>
           ) : (
             <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-ink-muted">
-              This recipient has no active Purpose Campaign — transfers route to their standard Personal Wallet.
+              {tr(
+                'This recipient has no active Purpose Campaign — transfers route to their standard Personal Wallet.',
+                'এই প্রাপকের কোনো সক্রিয় পারপাস ক্যাম্পেইন নেই — টাকা সরাসরি তাঁর পার্সোনাল ওয়ালেটে জমা হবে।'
+              )}
             </div>
           )}
 
@@ -433,7 +478,7 @@ export default function SendMoney() {
             rightIcon={<ArrowRight className="w-4 h-4" />}
             onClick={() => setStep(3)}
           >
-            Continue to Wallet Destination
+            {tr('Continue to Wallet Destination', 'গন্তব্য ওয়ালেট নির্বাচনে এগিয়ে যান')}
           </Button>
         </Card>
       )}
@@ -442,12 +487,17 @@ export default function SendMoney() {
       {step === 3 && selectedRecipient && (
         <Card className="space-y-5">
           <div>
-            <Badge variant="purpose">Step 3 of 6 · Core Differentiator</Badge>
+            <Badge variant="purpose">
+              {tr('Step 3 of 6 · Core Differentiator', 'ধাপ ৩ / ৬ · মূল বিশেষত্ব')}
+            </Badge>
             <h2 className="text-lg font-extrabold text-ink-primary mt-2">
-              Select Destination Wallet
+              {tr('Select Destination Wallet', 'গন্তব্য ওয়ালেট বেছে নিন')}
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Prevent personal and donation mixing right at send-time.
+              {tr(
+                'Prevent personal and donation mixing right at send-time.',
+                'টাকা পাঠানোর সময়ই ব্যক্তিগত অর্থ ও অনুদানের তহবিল আলাদা রাখুন।'
+              )}
             </p>
           </div>
 
@@ -468,18 +518,23 @@ export default function SendMoney() {
                     <Wallet className="w-5 h-5" />
                   </div>
                   <Badge variant={walletType === 'PERSONAL' ? 'sky' : 'neutral'}>
-                    Private Transfer
+                    {tr('Private Transfer', 'ব্যক্তিগত লেনদেন')}
                   </Badge>
                 </div>
                 <h3 className="text-base font-extrabold text-ink-primary mt-3.5">
-                  Personal Wallet
+                  {tr('Personal Wallet', 'পার্সোনাল ওয়ালেট')}
                 </h3>
                 <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                  Private transfer for everyday peer-to-peer expenses, family support, or bill splitting. Never published on any public ledger.
+                  {tr(
+                    'Private transfer for everyday peer-to-peer expenses, family support, or bill splitting. Never published on any public ledger.',
+                    'দৈনন্দিন ব্যক্তিগত খরচ, পারিবারিক সহায়তা বা বিল ভাগাভাগির জন্য গোপনীয় ট্রান্সফার। এটি কখনো পাবলিক লেজারে প্রকাশিত হয় না।'
+                  )}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-white/[0.07] text-xs font-bold text-sky-electric">
-                {walletType === 'PERSONAL' ? '✓ Selected Destination' : 'Select Personal Wallet'}
+                {walletType === 'PERSONAL'
+                  ? tr('✓ Selected Destination', '✓ নির্বাচিত গন্তব্য')
+                  : tr('Select Personal Wallet', 'পার্সোনাল ওয়ালেট বেছে নিন')}
               </div>
             </button>
 
@@ -499,23 +554,33 @@ export default function SendMoney() {
                     <div className="w-10 h-10 rounded-xl bg-purpose/20 border border-purpose/40 flex items-center justify-center text-purpose-light">
                       <HeartHandshake className="w-5 h-5" />
                     </div>
-                    <Badge variant="emerald">100% Public Ledger</Badge>
+                    <Badge variant="emerald">
+                      {tr('100% Public Ledger', '১০০% পাবলিক লেজার')}
+                    </Badge>
                   </div>
 
                   <h3 className="text-base font-extrabold text-ink-primary mt-3.5">
-                    Purpose Wallet: “{recipientCampaign.title}”
+                    {tr(
+                      `Purpose Wallet: “${recipientCampaign.title}”`,
+                      `পারপাস ওয়ালেট: “${
+                        recipientCampaign.titleBn || recipientCampaign.title
+                      }”`
+                    )}
                   </h3>
                   <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                    Segregated vault. Logged live on the Transparent Ledger; organizer cannot mix with personal cash and needs 2/3 guardian approval to disburse.
+                    {tr(
+                      'Segregated vault. Logged live on the Transparent Ledger; organizer cannot mix with personal cash and needs 2/3 guardian approval to disburse.',
+                      'পৃথককৃত অনুদান ভল্ট। সরাসরি ট্রান্সপারেন্ট লেজারে লিপিবদ্ধ হয়; ব্যক্তিগত টাকার সাথে মেশে না এবং খরচের জন্য ২/৩ অভিভাবক অনুমোদন প্রয়োজন।'
+                    )}
                   </p>
 
                   <div className="mt-3 p-2.5 rounded-xl bg-canvas/85 border border-white/[0.06]">
                     <div className="flex justify-between text-[11px] font-bold num-tabular">
                       <span className="text-ink-primary">
-                        {formatBDT(recipientCampaign.totalCollected)} raised
+                        {fmtBDT(recipientCampaign.totalCollected)} {tr('raised', 'সংগৃহীত')}
                       </span>
                       <span className="text-purpose-light">
-                        Goal {formatBDT(recipientCampaign.goalAmount)}
+                        {tr('Goal', 'লক্ষ্য')} {fmtBDT(recipientCampaign.goalAmount)}
                       </span>
                     </div>
                     <div className="mt-1.5 w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -529,18 +594,22 @@ export default function SendMoney() {
 
                 <div className="mt-4 pt-3 border-t border-white/[0.07] text-xs font-bold text-purpose-light">
                   {walletType === 'PURPOSE'
-                    ? '✓ Selected Purpose Vault'
-                    : 'Select Purpose Wallet'}
+                    ? tr('✓ Selected Purpose Vault', '✓ নির্বাচিত পারপাস ভল্ট')
+                    : tr('Select Purpose Wallet', 'পারপাস ওয়ালেট বেছে নিন')}
                 </div>
               </button>
             ) : (
               <div className="p-5 rounded-2xl border border-dashed border-white/10 bg-canvas/40 flex flex-col justify-center text-left opacity-75">
                 <Lock className="w-5 h-5 text-ink-muted mb-2" />
                 <h3 className="text-sm font-bold text-ink-primary">
-                  No Active Purpose Campaign
+                  {tr('No Active Purpose Campaign', 'কোনো সক্রিয় পারপাস ক্যাম্পেইন নেই')}
                 </h3>
                 <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                  {selectedRecipient.name} has not opened a verified Purpose Wallet campaign. Select Nadia Islam in Step 1 to test Purpose Wallet routing.
+                  {isBn
+                    ? `${
+                        selectedRecipient.nameBn || selectedRecipient.name
+                      } কোনো ভেরিফায়েড পারপাস ওয়ালেট ক্যাম্পেইন খোলেননি। পারপাস ওয়ালেট পরীক্ষা করতে ধাপ ১-এ নাদিয়া ইসলাম বেছে নিন।`
+                    : `${selectedRecipient.name} has not opened a verified Purpose Wallet campaign. Select Nadia Islam in Step 1 to test Purpose Wallet routing.`}
                 </p>
               </div>
             )}
@@ -553,7 +622,9 @@ export default function SendMoney() {
             rightIcon={<ArrowRight className="w-4 h-4" />}
             onClick={() => setStep(4)}
           >
-            Continue with {walletType === 'PURPOSE' ? 'Purpose Wallet' : 'Personal Wallet'}
+            {walletType === 'PURPOSE'
+              ? tr('Continue with Purpose Wallet', 'পারপাস ওয়ালেট নিয়ে এগিয়ে যান')
+              : tr('Continue with Personal Wallet', 'পার্সোনাল ওয়ালেট নিয়ে এগিয়ে যান')}
           </Button>
         </Card>
       )}
@@ -563,21 +634,23 @@ export default function SendMoney() {
         <Card className="space-y-5">
           <div>
             <Badge variant={walletType === 'PURPOSE' ? 'purpose' : 'sky'}>
-              Step 4 of 6 · {walletType === 'PURPOSE' ? 'Purpose Contribution' : 'Personal Send'}
+              {walletType === 'PURPOSE'
+                ? tr('Step 4 of 6 · Purpose Contribution', 'ধাপ ৪ / ৬ · পারপাস অনুদান')
+                : tr('Step 4 of 6 · Personal Send', 'ধাপ ৪ / ৬ · পার্সোনাল সেন্ড')}
             </Badge>
             <h2 className="text-lg font-extrabold text-ink-primary mt-2">
-              Enter Amount &amp; Note
+              {tr('Enter Amount & Note', 'টাকার পরিমাণ ও নোট লিখুন')}
             </h2>
             <p className="text-xs text-ink-muted mt-0.5 num-tabular">
-              Available in your Personal Wallet:{' '}
-              <strong className="text-ink-primary">{formatBDT(user.personalBalance)}</strong>
+              {tr('Available in your Personal Wallet:', 'আপনার পার্সোনাল ওয়ালেটে ব্যালেন্স আছে:')}{' '}
+              <strong className="text-ink-primary">{fmtBDT(user.personalBalance)}</strong>
             </p>
           </div>
 
           <form onSubmit={handleAmountContinue} className="space-y-4">
             <div>
               <label htmlFor="send-bdt" className="block text-xs font-bold text-ink-primary mb-1.5">
-                Transfer Amount (BDT)
+                {tr('Transfer Amount (BDT)', 'পাঠানোর পরিমাণ (টাকা)')}
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-extrabold text-purpose-light">
@@ -612,7 +685,7 @@ export default function SendMoney() {
                         : 'bg-canvas text-ink-muted hover:text-ink-primary border-white/10'
                     }`}
                   >
-                    {formatBDT(chip)}
+                    {fmtBDT(chip)}
                   </button>
                 ))}
               </div>
@@ -621,8 +694,11 @@ export default function SendMoney() {
             <div>
               <label htmlFor="send-note" className="block text-xs font-bold text-ink-primary mb-1.5">
                 {walletType === 'PURPOSE'
-                  ? 'Public Donor Message / Dedication (Optional)'
-                  : 'Transfer Note (Optional)'}
+                  ? tr(
+                      'Public Donor Message / Dedication (Optional)',
+                      'দাতার শুভেচ্ছা বার্তা / মন্তব্য (ঐচ্ছিক)'
+                    )
+                  : tr('Transfer Note (Optional)', 'লেনদেনের নোট (ঐচ্ছিক)')}
               </label>
               <input
                 id="send-note"
@@ -631,8 +707,11 @@ export default function SendMoney() {
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={
                   walletType === 'PURPOSE'
-                    ? 'e.g. Wishing Rahim bhai a speedy recovery'
-                    : 'e.g. Monthly utility share'
+                    ? tr(
+                        'e.g. Wishing Rahim bhai a speedy recovery',
+                        'যেমন: রহিম ভাইয়ের দ্রুত সুস্থতা কামনা করছি'
+                      )
+                    : tr('e.g. Monthly utility share', 'যেমন: মাসিক ইউটিলিটি বিল শেয়ার')
                 }
                 className="w-full px-4 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-purpose focus:outline-none text-xs sm:text-sm text-ink-primary"
               />
@@ -644,10 +723,16 @@ export default function SendMoney() {
                   <EyeOff className="w-4 h-4 text-purpose-light shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-ink-primary">
-                      Hide my name on Public Ledger (Donate Anonymously)
+                      {tr(
+                        'Hide my name on Public Ledger (Donate Anonymously)',
+                        'পাবলিক লেজারে আমার নাম গোপন রাখুন (গোপন অনুদান)'
+                      )}
                     </p>
                     <p className="text-[11px] text-ink-muted">
-                      Amount &amp; receipt hash remain 100% auditable; actor shows as “Anonymous Donor”.
+                      {tr(
+                        'Amount & receipt hash remain 100% auditable; actor shows as “Anonymous Donor”.',
+                        'টাকার পরিমাণ ও রসিদ হ্যাশ ১০০% যাচাইযোগ্য থাকবে; নামের স্থানে “নাম প্রকাশে অনিচ্ছুক দাতা” দেখাবে।'
+                      )}
                     </p>
                   </div>
                 </div>
@@ -674,7 +759,7 @@ export default function SendMoney() {
               fullWidth
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              Review Transfer Summary
+              {tr('Review Transfer Summary', 'লেনদেনের সারসংক্ষেপ যাচাই করুন')}
             </Button>
           </form>
         </Card>
@@ -684,12 +769,17 @@ export default function SendMoney() {
       {step === 5 && selectedRecipient && (
         <Card className="space-y-5">
           <div>
-            <Badge variant="emerald">Step 5 of 6 · Final Review</Badge>
+            <Badge variant="emerald">
+              {tr('Step 5 of 6 · Final Review', 'ধাপ ৫ / ৬ · চূড়ান্ত যাচাই')}
+            </Badge>
             <h2 className="text-lg font-extrabold text-ink-primary mt-2">
-              Confirm Routing &amp; Authorize PIN
+              {tr('Confirm Routing & Authorize PIN', 'রাউটিং নিশ্চিত করুন ও পিন দিন')}
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Verify plain-language destination wallet details before completing transfer.
+              {tr(
+                'Verify plain-language destination wallet details before completing transfer.',
+                'লেনদেন সম্পন্ন করার আগে সহজ ভাষায় গন্তব্য ওয়ালেটের বিবরণ দেখে নিন।'
+              )}
             </p>
           </div>
 
@@ -701,14 +791,31 @@ export default function SendMoney() {
             }`}
           >
             {walletType === 'PURPOSE' ? (
+              isBn ? (
+                <p>
+                  আপনি <strong>“{tr(recipientCampaign?.title, recipientCampaign?.titleBn)}”</strong>{' '}
+                  উদ্যোগের জন্য{' '}
+                  <strong>{tr(selectedRecipient.name, selectedRecipient.nameBn)}</strong>-এর পৃথককৃত{' '}
+                  <strong>পারপাস ওয়ালেটে</strong>{' '}
+                  <strong className="num-tabular">{fmtBDT(amount)}</strong> পাঠাচ্ছেন। এই এন্ট্রিটি সাথে সাথে পাবলিক লেজারে প্রকাশিত হবে।
+                </p>
+              ) : (
+                <p>
+                  You are routing <strong className="num-tabular">{fmtBDT(amount)}</strong> into{' '}
+                  <strong>{selectedRecipient.name}’s segregated Purpose Wallet</strong> for{' '}
+                  <strong>“{recipientCampaign?.title}”</strong>. This entry will immediately publish to the Public Ledger.
+                </p>
+              )
+            ) : isBn ? (
               <p>
-                You are routing <strong className="num-tabular">{formatBDT(amount)}</strong> into{' '}
-                <strong>{selectedRecipient.name}’s segregated Purpose Wallet</strong> for{' '}
-                <strong>“{recipientCampaign?.title}”</strong>. This entry will immediately publish to the Public Ledger.
+                আপনি গোপনীয়ভাবে{' '}
+                <strong>{tr(selectedRecipient.name, selectedRecipient.nameBn)}</strong>-এর{' '}
+                <strong>পার্সোনাল ওয়ালেটে</strong>{' '}
+                <strong className="num-tabular">{fmtBDT(amount)}</strong> পাঠাচ্ছেন।
               </p>
             ) : (
               <p>
-                You are sending <strong className="num-tabular">{formatBDT(amount)}</strong> privately to{' '}
+                You are sending <strong className="num-tabular">{fmtBDT(amount)}</strong> privately to{' '}
                 <strong>{selectedRecipient.name}’s Personal Wallet</strong>.
               </p>
             )}
@@ -716,40 +823,51 @@ export default function SendMoney() {
 
           <div className="p-4 rounded-2xl bg-canvas/85 border border-white/[0.07] space-y-2.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-ink-muted">Recipient</span>
+              <span className="text-ink-muted">{tr('Recipient', 'প্রাপক')}</span>
               <span className="font-bold text-ink-primary">
-                {selectedRecipient.name} ({selectedRecipient.maskedPhone})
+                {tr(selectedRecipient.name, selectedRecipient.nameBn)} (
+                {selectedRecipient.maskedPhone})
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-muted">Selected Wallet Type</span>
-              <span className="font-bold text-purpose-light">
+              <span className="text-ink-muted">
+                {tr('Selected Wallet Type', 'নির্বাচিত ওয়ালেট ধরন')}
+              </span>
+              <span className="font-bold text-purpose-light text-right">
                 {walletType === 'PURPOSE'
-                  ? `Purpose Wallet (${recipientCampaign?.title})`
-                  : 'Personal Everyday Wallet'}
+                  ? `${tr('Purpose Wallet', 'পারপাস ওয়ালেট')} (${tr(
+                      recipientCampaign?.title,
+                      recipientCampaign?.titleBn
+                    )})`
+                  : tr('Personal Everyday Wallet', 'পার্সোনাল দৈনন্দিন ওয়ালেট')}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-muted">Transfer Amount</span>
-              <span className="font-bold text-ink-primary num-tabular">{formatBDT(amount)}</span>
+              <span className="text-ink-muted">{tr('Transfer Amount', 'পাঠানোর পরিমাণ')}</span>
+              <span className="font-bold text-ink-primary num-tabular">{fmtBDT(amount)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-muted">PurposePay Experience Fee</span>
-              <span className="font-bold text-liquidity-high num-tabular">৳0 (Transparent)</span>
+              <span className="text-ink-muted">
+                {tr('PurposePay Experience Fee', 'পারপাস-পে সার্ভিস ফি')}
+              </span>
+              <span className="font-bold text-liquidity-high num-tabular">
+                {tr('৳0 (Transparent)', '৳০ (সম্পূর্ণ ফ্রি)')}
+              </span>
             </div>
             <div className="h-px bg-white/[0.07]" />
             <div className="flex justify-between text-sm">
-              <span className="font-bold text-ink-primary">Total Deducted</span>
-              <span className="font-extrabold text-white num-tabular">{formatBDT(amount)}</span>
+              <span className="font-bold text-ink-primary">
+                {tr('Total Deducted', 'মোট কর্তনযোগ্য')}
+              </span>
+              <span className="font-extrabold text-white num-tabular">{fmtBDT(amount)}</span>
             </div>
           </div>
 
-          {/* Tactile 4-Box Simulated PIN Authorization */}
           <form onSubmit={handleConfirmTransfer} className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 gap-2">
                 <label htmlFor="demo-pin" className="text-xs font-bold text-ink-primary">
-                  Enter 4-Digit MFS Security PIN
+                  {tr('Enter 4-Digit MFS Security PIN', '৪ সংখ্যার এমএফএস গোপন পিন দিন')}
                 </label>
                 <button
                   type="button"
@@ -759,11 +877,10 @@ export default function SendMoney() {
                   }}
                   className="px-2.5 py-1 rounded-lg bg-sky-electric/15 hover:bg-sky-electric/25 border border-sky-electric/30 text-[11px] font-bold text-sky-electric transition-colors"
                 >
-                  Judge Hint: Click to fill 1234
+                  {tr('Judge Hint: Click to fill 1234', 'ডেমো পিন ১২৩৪ অটো-ফিল করুন')}
                 </button>
               </div>
 
-              {/* Visual 4-Digit PIN Cells Overlaid by Real Input */}
               <div className="relative max-w-xs mx-auto">
                 <div className="grid grid-cols-4 gap-3 pointer-events-none">
                   {[0, 1, 2, 3].map((idx) => {
@@ -795,12 +912,15 @@ export default function SendMoney() {
                     setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
                     setError('');
                   }}
-                  aria-label="4-digit MFS PIN"
+                  aria-label={tr('4-digit MFS PIN', '৪ সংখ্যার এমএফএস পিন')}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
               </div>
               <p className="text-center text-[11px] text-ink-subtle mt-2">
-                Click boxes above to type PIN or use the 1234 quick-fill pill
+                {tr(
+                  'Click boxes above to type PIN or use the 1234 quick-fill pill',
+                  'ওপরের ঘরগুলোতে ক্লিক করে পিন লিখুন অথবা ১২৩৪ অটো-ফিল বাটন চাপুন'
+                )}
               </p>
             </div>
 
@@ -818,7 +938,7 @@ export default function SendMoney() {
               fullWidth
               leftIcon={<ShieldCheck className="w-5 h-5" />}
             >
-              Confirm &amp; Send {formatBDT(amount)}
+              {tr(`Confirm & Send ${fmtBDT(amount)}`, `${fmtBDT(amount)} পাঠানো নিশ্চিত করুন`)}
             </Button>
           </form>
         </Card>
@@ -833,17 +953,17 @@ export default function SendMoney() {
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <Badge variant={completedReceipt.walletType === 'PURPOSE' ? 'purpose' : 'emerald'}>
-                {completedReceipt.status}
+                {tr(completedReceipt.status, completedReceipt.statusBn)}
               </Badge>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white num-tabular mt-2.5 tracking-tight">
-                {formatBDT(completedReceipt.amount)}
+                {fmtBDT(completedReceipt.amount)}
               </h2>
               <p className="text-xs text-ink-muted mt-1 num-tabular">
-                {completedReceipt.timestamp} · Official In-App Voucher
+                {tr(completedReceipt.timestamp, completedReceipt.timestampBn)} ·{' '}
+                {tr('Official In-App Voucher', 'অফিশিয়াল ইন-অ্যাপ ভাউচার')}
               </p>
             </div>
 
-            {/* Perforated Divider */}
             <div className="relative flex items-center justify-between">
               <span className="w-5 h-5 rounded-full bg-[#171E31] border border-white/10 -ml-2.5 shrink-0" />
               <div className="flex-1 border-t border-dashed border-white/15 mx-1" />
@@ -852,7 +972,9 @@ export default function SendMoney() {
 
             <div className="p-5 space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-ink-muted">Unique Transaction ID</span>
+                <span className="text-ink-muted">
+                  {tr('Unique Transaction ID', 'ইউনিক লেনদেন আইডি')}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -861,7 +983,9 @@ export default function SendMoney() {
                     }
                     addToast({
                       title: 'Transaction ID Copied',
+                      titleBn: 'লেনদেন আইডি কপি করা হয়েছে',
                       message: `${completedReceipt.txnId} copied to clipboard.`,
+                      messageBn: `${completedReceipt.txnId} ক্লিপবোর্ডে কপি হয়েছে।`,
                       variant: 'info',
                     });
                   }}
@@ -872,27 +996,34 @@ export default function SendMoney() {
                 </button>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-muted">Recipient</span>
-                <span className="font-bold text-ink-primary">{completedReceipt.counterparty}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-ink-muted">Destination Wallet</span>
+                <span className="text-ink-muted">{tr('Recipient', 'প্রাপক')}</span>
                 <span className="font-bold text-ink-primary">
+                  {tr(completedReceipt.counterparty, completedReceipt.counterpartyBn)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">{tr('Destination Wallet', 'গন্তব্য ওয়ালেট')}</span>
+                <span className="font-bold text-ink-primary text-right">
                   {completedReceipt.walletType === 'PURPOSE'
-                    ? `Purpose Wallet — ${completedReceipt.campaignTitle}`
-                    : 'Personal Wallet'}
+                    ? `${tr('Purpose Wallet', 'পারপাস ওয়ালেট')} — ${tr(
+                        completedReceipt.campaignTitle,
+                        completedReceipt.campaignTitleBn
+                      )}`
+                    : tr('Personal Wallet', 'পার্সোনাল ওয়ালেট')}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-muted">Updated Personal Balance</span>
+                <span className="text-ink-muted">
+                  {tr('Updated Personal Balance', 'আপডেটকৃত পার্সোনাল ব্যালেন্স')}
+                </span>
                 <span className="font-bold text-ink-primary num-tabular">
-                  {formatBDT(user.personalBalance)}
+                  {fmtBDT(user.personalBalance)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-ink-muted">Note</span>
+                <span className="text-ink-muted">{tr('Note', 'নোট')}</span>
                 <span className="text-ink-primary text-right max-w-xs italic">
-                  “{completedReceipt.note}”
+                  “{tr(completedReceipt.note, completedReceipt.noteBn)}”
                 </span>
               </div>
             </div>
@@ -907,12 +1038,14 @@ export default function SendMoney() {
               onClick={() =>
                 addToast({
                   title: 'Receipt Downloaded (Simulated)',
+                  titleBn: 'রসিদ ডাউনলোড সম্পন্ন (ডেমো)',
                   message: `Saved ${completedReceipt.txnId} verified receipt card.`,
+                  messageBn: `${completedReceipt.txnId} যাচাইকৃত রসিদ কার্ড সংরক্ষিত হয়েছে।`,
                   variant: 'info',
                 })
               }
             >
-              Download / Share Receipt
+              {tr('Download / Share Receipt', 'রসিদ ডাউনলোড / শেয়ার')}
             </Button>
 
             {completedReceipt.walletType === 'PURPOSE' ? (
@@ -923,12 +1056,12 @@ export default function SendMoney() {
                   fullWidth
                   leftIcon={<FileSpreadsheet className="w-4 h-4" />}
                 >
-                  Inspect Live on Public Ledger
+                  {tr('Inspect Live on Public Ledger', 'পাবলিক লেজারে লাইভ দেখুন')}
                 </Button>
               </Link>
             ) : (
               <Button variant="primary" size="md" fullWidth onClick={handleStartNew}>
-                Send Another Transfer
+                {tr('Send Another Transfer', 'আরেকটি লেনদেন করুন')}
               </Button>
             )}
           </div>
@@ -940,7 +1073,7 @@ export default function SendMoney() {
                 onClick={handleStartNew}
                 className="text-xs font-semibold text-ink-muted hover:text-ink-primary underline"
               >
-                Start Another Transfer
+                {tr('Start Another Transfer', 'নতুন আরেকটি লেনদেন শুরু করুন')}
               </button>
             </div>
           )}

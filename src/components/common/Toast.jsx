@@ -3,7 +3,7 @@ import { CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function ToastViewport() {
-  const { toasts, dismissToast } = usePurposePay();
+  const { toasts, dismissToast, tr } = usePurposePay();
 
   if (!toasts.length) return null;
 
@@ -33,14 +33,18 @@ export default function ToastViewport() {
         >
           {iconMap[toast.variant] || iconMap.success}
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-ink-primary">{toast.title}</p>
-            <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{toast.message}</p>
+            <p className="text-xs font-bold text-ink-primary">
+              {tr(toast.title, toast.titleBn)}
+            </p>
+            <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+              {tr(toast.message, toast.messageBn)}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
             className="p-1 rounded-lg text-ink-muted hover:text-ink-primary"
-            aria-label="Dismiss notification"
+            aria-label={tr('Dismiss notification', 'বার্তা বন্ধ করুন')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

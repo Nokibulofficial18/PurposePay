@@ -2,9 +2,12 @@ import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { usePurposePay } from '../../context/PurposePayContext';
 
-export default function DemoBanner({ label, compact = false, className = '' }) {
-  const { t } = usePurposePay();
-  const text = label || t('demoBadge');
+export default function DemoBanner({ label, labelBn, compact = false, className = '' }) {
+  const { t, isBn } = usePurposePay();
+
+  const text = isBn
+    ? labelBn || t('demoBadge')
+    : label || t('demoBadge');
 
   if (compact) {
     return (

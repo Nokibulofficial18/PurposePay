@@ -2,15 +2,27 @@ import React, { useState } from 'react';
 import { Clock, QrCode, CheckCircle2, XCircle } from 'lucide-react';
 import { usePurposePay } from '../../context/PurposePayContext';
 import { useCountdown } from '../../hooks/useCountdown';
-import { formatBDT } from '../../utils/formatters';
 import Button from '../common/Button';
 import ReservationModal from './ReservationModal';
 
 export default function ActiveReservationBanner() {
-  const { activeReservation, cancelReservation, completeReservationPayout } = usePurposePay();
+  const {
+    language,
+    isBn,
+    tr,
+    bnNum,
+    fmtBDT,
+    activeReservation,
+    cancelReservation,
+    completeReservationPayout,
+  } = usePurposePay();
   const [qrOpen, setQrOpen] = useState(false);
 
-  const { formatted, isExpired } = useCountdown(activeReservation?.expiresAt);
+  const { formatted, isExpired } = useCountdown(
+    activeReservation?.expiresAt,
+    900,
+    language
+  );
 
   if (!activeReservation || isExpired) return null;
 
@@ -24,21 +36,39 @@ export default function ActiveReservationBanner() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-sky-electric/20 text-sky-electric border border-sky-electric/30">
-                Active Cash Reservation
+                {tr('Active Cash Reservation', 'সক্রিয় ক্যাশ রিজার্ভেশন')}
               </span>
               <span className="text-sm font-extrabold text-white num-tabular">
-                Expires in {formatted}
+                {tr(`Expires in ${formatted}`, `মেয়াদ বাকি ${formatted}`)}
               </span>
               <span className="text-xs font-mono font-bold text-purpose-light num-tabular">
-                Code #{activeReservation.code}
+                {tr(`Code #${activeReservation.code}`, `কোড #${bnNum(activeReservation.code)}`)}
               </span>
             </div>
             <p className="text-xs text-ink-muted mt-1">
-              <strong className="text-ink-primary num-tabular">
-                {formatBDT(activeReservation.amount)}
-              </strong>{' '}
-              reserved at <strong className="text-ink-primary">{activeReservation.agent.shopName}</strong> (
-              {activeReservation.agent.area})
+              {isBn ? (
+                <>
+                  <strong className="text-ink-primary">
+                    {tr(activeReservation.agent.shopName, activeReservation.agent.shopNameBn)}
+                  </strong>{' '}
+                  ({tr(activeReservation.agent.area, activeReservation.agent.areaBn)})-এ{' '}
+                  <strong className="text-ink-primary num-tabular">
+                    {fmtBDT(activeReservation.amount)}
+                  </strong>{' '}
+                  রিজার্ভ করা হয়েছে
+                </>
+              ) : (
+                <>
+                  <strong className="text-ink-primary num-tabular">
+                    {fmtBDT(activeReservation.amount)}
+                  </strong>{' '}
+                  reserved at{' '}
+                  <strong className="text-ink-primary">
+                    {activeReservation.agent.shopName}
+                  </strong>{' '}
+                  ({activeReservation.agent.area})
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -50,7 +80,7 @@ export default function ActiveReservationBanner() {
             leftIcon={<QrCode className="w-3.5 h-3.5 text-sky-electric" />}
             onClick={() => setQrOpen(true)}
           >
-            View QR
+            {tr('View QR', 'কিউআর দেখুন')}
           </Button>
           <Button
             variant="emerald"
@@ -58,7 +88,7 @@ export default function ActiveReservationBanner() {
             leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
             onClick={completeReservationPayout}
           >
-            Simulate Payout
+            {tr('Simulate Payout', 'ক্যাশ গ্রহণ নিশ্চিত করুন')}
           </Button>
           <Button
             variant="danger"
@@ -66,7 +96,7 @@ export default function ActiveReservationBanner() {
             leftIcon={<XCircle className="w-3.5 h-3.5" />}
             onClick={cancelReservation}
           >
-            Cancel
+            {tr('Cancel', 'বাতিল')}
           </Button>
         </div>
       </div>

@@ -13,10 +13,19 @@ import {
 } from 'lucide-react';
 import { PurposePayLogo } from '../../assets/BrandAssets';
 import { usePurposePay } from '../../context/PurposePayContext';
-import { formatBDT } from '../../utils/formatters';
 
 export default function DesktopSidebar() {
-  const { t, user, agents, flagshipCampaign, activeReservation } = usePurposePay();
+  const {
+    language,
+    t,
+    tr,
+    bnNum,
+    fmtBDT,
+    user,
+    agents,
+    flagshipCampaign,
+    activeReservation,
+  } = usePurposePay();
 
   const openHighAgentsCount = agents.filter(
     (a) => a.isOpen && (a.liquidityBand === 'HIGH' || a.liquidityBand === 'MEDIUM')
@@ -28,7 +37,9 @@ export default function DesktopSidebar() {
       to: '/agents',
       label: t('navAgents'),
       icon: MapPin,
-      badge: activeReservation ? 'LOCKED' : `${openHighAgentsCount} Open`,
+      badge: activeReservation
+        ? tr('LOCKED', 'লককৃত')
+        : tr(`${openHighAgentsCount} Open`, `${bnNum(openHighAgentsCount)}টি খোলা`),
       badgeTone: activeReservation ? 'sky' : 'neutral',
     },
     { to: '/send', label: t('navSend'), icon: Send },
@@ -36,7 +47,7 @@ export default function DesktopSidebar() {
       to: '/campaigns',
       label: t('navCampaigns'),
       icon: HeartHandshake,
-      badge: `${flagshipCampaign.progressPercent}%`,
+      badge: `${bnNum(flagshipCampaign.progressPercent)}%`,
       badgeTone: 'purpose',
     },
     { to: '/ledger', label: t('navLedger'), icon: FileSpreadsheet },
@@ -48,17 +59,17 @@ export default function DesktopSidebar() {
       {/* Brand Header */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.07]">
         <Link to="/" className="focus:outline-none group">
-          <PurposePayLogo size={36} />
+          <PurposePayLogo size={36} lang={language} />
         </Link>
         <span className="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider bg-purpose/15 text-purpose-light border border-purpose/30">
-          R1
+          {tr('R1', 'রাউন্ড ১')}
         </span>
       </div>
 
       {/* Navigation Links */}
       <nav className="flex-1 px-3.5 py-5 space-y-1 overflow-y-auto" aria-label="Primary Sidebar">
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-subtle">
-          MFS Trust Architecture
+          {tr('MFS Trust Architecture', 'এমএফএস আস্থা কাঠামো')}
         </p>
         {navItems.map(({ to, label, icon: Icon, end, badge, badgeTone }) => (
           <NavLink
@@ -119,13 +130,13 @@ export default function DesktopSidebar() {
         <div className="p-3.5 rounded-2xl surface-elevated space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
-              Dual-Wallet Snapshot
+              {tr('Dual-Wallet Snapshot', 'ডুয়াল-ওয়ালেট সংক্ষেপ')}
             </span>
             <Link
               to="/ledger"
               className="text-[10px] font-semibold text-sky-electric hover:underline inline-flex items-center gap-0.5"
             >
-              Audit <ArrowUpRight className="w-2.5 h-2.5" />
+              {tr('Audit', 'অডিট')} <ArrowUpRight className="w-2.5 h-2.5" />
             </Link>
           </div>
 
@@ -133,29 +144,29 @@ export default function DesktopSidebar() {
             <div className="flex items-center justify-between">
               <span className="text-xs text-ink-muted flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-sky-electric" />
-                Personal
+                {tr('Personal', 'পার্সোনাল')}
               </span>
               <span className="text-xs font-extrabold text-ink-primary num-tabular">
-                {formatBDT(user.personalBalance)}
+                {fmtBDT(user.personalBalance)}
               </span>
             </div>
 
             <div className="flex items-center justify-between">
               <span className="text-xs text-ink-muted flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-purpose-light" />
-                Held Vault
+                {tr('Held Vault', 'জমা ভল্ট')}
               </span>
               <span className="text-xs font-extrabold text-purpose-light num-tabular">
-                {formatBDT(flagshipCampaign.heldBalance)}
+                {fmtBDT(flagshipCampaign.heldBalance)}
               </span>
             </div>
           </div>
 
           <div className="pt-1">
             <div className="flex justify-between text-[10px] text-ink-subtle mb-1 num-tabular">
-              <span>Rahim Goal</span>
+              <span>{tr('Rahim Goal', 'রহিম তহবিল লক্ষ্য')}</span>
               <span className="text-liquidity-high font-semibold">
-                {formatBDT(flagshipCampaign.totalCollected)} / ৳1L
+                {fmtBDT(flagshipCampaign.totalCollected)} / {tr('৳1L', '৳১ লক্ষ')}
               </span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-canvas overflow-hidden border border-white/[0.05]">
@@ -170,11 +181,11 @@ export default function DesktopSidebar() {
         <div className="px-2 py-1 flex items-center justify-between text-[11px] text-ink-muted">
           <span className="inline-flex items-center gap-1.5 truncate">
             <ShieldCheck className="w-3.5 h-3.5 text-liquidity-high shrink-0" />
-            <span className="truncate">Aethermind 2026</span>
+            <span className="truncate">{tr('Aethermind 2026', 'ইথারমাইন্ড ২০২৬')}</span>
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] text-liquidity-high font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-liquidity-high animate-pulse" />
-            Static Sim
+            {tr('Static Sim', 'স্ট্যাটিক ডেমো')}
           </span>
         </div>
       </div>

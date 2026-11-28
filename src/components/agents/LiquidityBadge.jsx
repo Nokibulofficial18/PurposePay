@@ -1,8 +1,10 @@
 import React from 'react';
 import { getLiquidityBandMeta } from '../../utils/formatters';
+import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function LiquidityBadge({ band = 'HIGH', showRange = true, size = 'md' }) {
-  const meta = getLiquidityBandMeta(band);
+  const { language } = usePurposePay();
+  const meta = getLiquidityBandMeta(band, language);
   const activeBars = band === 'HIGH' ? 3 : band === 'MEDIUM' ? 2 : 1;
 
   const sizeClass =
@@ -14,7 +16,6 @@ export default function LiquidityBadge({ band = 'HIGH', showRange = true, size =
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-bold tracking-wide border num-tabular ${meta.badgeClass} ${sizeClass}`}
     >
-      {/* 3-Bar Signal Meter */}
       <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
         {[1, 2, 3].map((bar) => (
           <span
@@ -26,7 +27,7 @@ export default function LiquidityBadge({ band = 'HIGH', showRange = true, size =
           />
         ))}
       </span>
-      <span>{meta.band}</span>
+      <span>{meta.bandDisplay}</span>
       {showRange && (
         <>
           <span className="opacity-40">•</span>

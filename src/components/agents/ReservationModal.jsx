@@ -14,7 +14,6 @@ import LiquidityBadge from './LiquidityBadge';
 import { StylizedQRCode } from '../../assets/BrandAssets';
 import {
   canBandCoverAmount,
-  formatBDT,
   getLiquidityBandMeta,
 } from '../../utils/formatters';
 import { usePurposePay } from '../../context/PurposePayContext';
@@ -22,6 +21,11 @@ import { useCountdown } from '../../hooks/useCountdown';
 
 export default function ReservationModal({ agent, isOpen, onClose }) {
   const {
+    language,
+    isBn,
+    tr,
+    bnNum,
+    fmtBDT,
     user,
     activeReservation,
     createReservation,
@@ -36,7 +40,9 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
     activeReservation && agent && activeReservation.agent.id === agent.id;
 
   const { formatted: timerFormatted, progressPercent } = useCountdown(
-    activeReservation?.expiresAt
+    activeReservation?.expiresAt,
+    900,
+    language
   );
 
   useEffect(() => {
@@ -53,7 +59,7 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
 
   if (!agent) return null;
 
-  const bandMeta = getLiquidityBandMeta(agent.liquidityBand);
+  const bandMeta = getLiquidityBandMeta(agent.liquidityBand, language);
   const numericAmount = Number(amount) || 0;
 
   const presetChips =
@@ -68,22 +74,35 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
     setError('');
 
     if (numericAmount < 500) {
-      setError('Minimum cash reservation amount is ৳500.');
+      setError(
+        tr(
+          'Minimum cash reservation amount is ৳500.',
+          'সর্বনিম্ন ক্যাশ রিজার্ভেশন পরিমাণ ৳৫০০।'
+        )
+      );
       return;
     }
     if (!canBandCoverAmount(agent.liquidityBand, numericAmount)) {
       setError(
-        `This agent is in the ${bandMeta.label} band (${bandMeta.rangeText}) and cannot guarantee ${formatBDT(
-          numericAmount
-        )}.`
+        isBn
+          ? `এই এজেন্ট ${bandMeta.label} সীমার (${bandMeta.rangeText}) অন্তর্ভুক্ত এবং ${fmtBDT(
+              numericAmount
+            )} প্রদানের নিশ্চয়তা দিতে পারছেন না।`
+          : `This agent is in the ${bandMeta.label} band (${bandMeta.rangeText}) and cannot guarantee ${fmtBDT(
+              numericAmount
+            )}.`
       );
       return;
     }
     if (numericAmount > user.personalBalance) {
       setError(
-        `Requested cash-out exceeds your Personal Wallet balance (${formatBDT(
-          user.personalBalance
-        )}).`
+        isBn
+          ? `চাহিদাকৃত ক্যাশ-আউট আপনার পার্সোনাল ওয়ালেট ব্যালেন্সের (${fmtBDT(
+              user.personalBalance
+            )}) চেয়ে বেশি।`
+          : `Requested cash-out exceeds your Personal Wallet balance (${fmtBDT(
+              user.personalBalance
+            )}).`
       );
       return;
     }
@@ -103,20 +122,26 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isReservedForThisAgent ? 'Active 15-Min Cash Reservation' : agent.shopName}
+      title={
+        isReservedForThisAgent
+          ? tr('Active 15-Min Cash Reservation', 'সক্রিয় ১৫ মিনিটের ক্যাশ রিজার্ভেশন')
+          : tr(agent.shopName, agent.shopNameBn)
+      }
       subtitle={
         isReservedForThisAgent
-          ? 'Show this Reservation Code or QR at the agent counter'
-          : `${agent.area} · ${agent.landmark}`
+          ? tr(
+              'Show this Reservation Code or QR at the agent counter',
+              'এজেন্ট কাউন্টারে এই রিজার্ভেশন কোড বা কিউআর কোড দেখান'
+            )
+          : `${tr(agent.area, agent.areaBn)} · ${tr(agent.landmark, agent.landmarkBn)}`
       }
       maxWidth="max-w-lg"
     >
       {isReservedForThisAgent ? (
         <div className="space-y-4">
-          {/* Live Timer & Code Card */}
           <div className="p-4 rounded-2xl bg-canvas/90 border border-sky-electric/30 flex flex-col items-center text-center">
             <span className="text-[11px] font-bold uppercase tracking-widest text-sky-electric">
-              Physical Cash Float Locked For
+              {tr('Physical Cash Float Locked For', 'নগদ ক্যাশ লক করা থাকবে আরও')}
             </span>
             <p className="text-4xl font-extrabold text-white num-tabular mt-1">
               {timerFormatted}
@@ -134,30 +159,35 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
 
             <div className="mt-3">
               <p className="text-[11px] text-ink-muted uppercase tracking-wider">
-                6-Digit Agent Counter Code
+                {tr('6-Digit Agent Counter Code', '৬ সংখ্যার এজেন্ট কাউন্টার কোড')}
               </p>
               <p className="text-2xl font-mono font-bold tracking-widest text-purpose-light num-tabular mt-0.5">
-                #{activeReservation.code}
+                #{bnNum(activeReservation.code)}
               </p>
             </div>
           </div>
 
-          {/* Summary Details */}
           <div className="p-3.5 rounded-2xl bg-canvas/60 border border-white/[0.07] space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-ink-muted">Reserved Payout Amount</span>
+              <span className="text-ink-muted">
+                {tr('Reserved Payout Amount', 'রিজার্ভ করা টাকার পরিমাণ')}
+              </span>
               <span className="font-bold text-ink-primary num-tabular">
-                {formatBDT(activeReservation.amount)}
+                {fmtBDT(activeReservation.amount)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-muted">Agent Counter</span>
-              <span className="font-semibold text-ink-primary">{agent.shopName}</span>
+              <span className="text-ink-muted">{tr('Agent Counter', 'এজেন্ট কাউন্টার')}</span>
+              <span className="font-semibold text-ink-primary">
+                {tr(agent.shopName, agent.shopNameBn)}
+              </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-muted">Walking Distance</span>
+              <span className="text-ink-muted">{tr('Walking Distance', 'হাঁটার দূরত্ব')}</span>
               <span className="text-ink-primary num-tabular">
-                {agent.distanceMeters}m (~{agent.walkMinutes} min walk)
+                {isBn
+                  ? `${bnNum(agent.distanceMeters)} মি. (~${bnNum(agent.walkMinutes)} মিনিট হাঁটা)`
+                  : `${agent.distanceMeters}m (~${agent.walkMinutes} min walk)`}
               </span>
             </div>
           </div>
@@ -170,7 +200,10 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
               leftIcon={<CheckCircle2 className="w-4 h-4" />}
               onClick={handleSimulatePayout}
             >
-              Simulate Agent Payout Confirmation
+              {tr(
+                'Simulate Agent Payout Confirmation',
+                'এজেন্ট ক্যাশ প্রদান নিশ্চিত করুন (ডেমো)'
+              )}
             </Button>
             <Button
               variant="danger"
@@ -181,34 +214,39 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
                 onClose?.();
               }}
             >
-              Cancel Cash Reservation
+              {tr('Cancel Cash Reservation', 'ক্যাশ রিজার্ভেশন বাতিল করুন')}
             </Button>
           </div>
         </div>
       ) : (
         <form onSubmit={handleConfirmReserve} className="space-y-4">
-          {/* Agent Metadata Card */}
           <div className="p-4 rounded-2xl bg-canvas/70 border border-white/[0.07] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <LiquidityBadge band={agent.liquidityBand} showRange />
               <span className="inline-flex items-center gap-1 text-xs text-ink-muted num-tabular">
                 <Clock className="w-3.5 h-3.5 text-sky-electric" />
-                {agent.freshness}
+                {tr(agent.freshness, agent.freshnessBn)}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs pt-1">
               <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
-                <span className="text-ink-muted block">Distance &amp; Walk</span>
+                <span className="text-ink-muted block">
+                  {tr('Distance & Walk', 'দূরত্ব ও সময়')}
+                </span>
                 <span className="font-bold text-ink-primary num-tabular mt-0.5 block">
-                  {agent.distanceMeters}m · {agent.walkMinutes} min walk
+                  {isBn
+                    ? `${bnNum(agent.distanceMeters)} মি. · ${bnNum(agent.walkMinutes)} মিনিট হাঁটা`
+                    : `${agent.distanceMeters}m · ${agent.walkMinutes} min walk`}
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
-                <span className="text-ink-muted block">Trust &amp; Rating</span>
+                <span className="text-ink-muted block">
+                  {tr('Trust & Rating', 'আস্থা ও রেটিং')}
+                </span>
                 <span className="font-bold text-ink-primary inline-flex items-center gap-1 mt-0.5 num-tabular">
                   <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                  {agent.rating} ({agent.reviewsCount})
+                  {bnNum(agent.rating)} ({bnNum(agent.reviewsCount)})
                   {agent.isVerified && <BadgeCheck className="w-3.5 h-3.5 text-liquidity-high" />}
                 </span>
               </div>
@@ -217,7 +255,7 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
             <div className="text-xs text-ink-muted flex items-center justify-between pt-1">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-purpose-light" />
-                {agent.hours}
+                {tr(agent.hours, agent.hoursBn)}
               </span>
               <span className="font-semibold text-ink-primary">
                 {agent.supportedRails.join(' · ')}
@@ -225,14 +263,17 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Amount Input */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="reserve-bdt" className="text-xs font-bold text-ink-primary">
-                Withdrawal Amount to Reserve (BDT)
+                {tr(
+                  'Withdrawal Amount to Reserve (BDT)',
+                  'রিজার্ভ করতে চাওয়া ক্যাশ-আউট পরিমাণ (টাকা)'
+                )}
               </label>
               <span className="text-xs text-ink-muted num-tabular">
-                Wallet: <strong className="text-ink-primary">{formatBDT(user.personalBalance)}</strong>
+                {tr('Wallet:', 'ওয়ালেট:')}{' '}
+                <strong className="text-ink-primary">{fmtBDT(user.personalBalance)}</strong>
               </span>
             </div>
 
@@ -251,11 +292,10 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
                   setError('');
                 }}
                 className="w-full pl-9 pr-4 py-3 rounded-2xl bg-canvas border border-white/15 focus:border-sky-electric focus:outline-none text-lg font-bold text-ink-primary num-tabular"
-                placeholder="Enter amount"
+                placeholder={tr('Enter amount', 'টাকার পরিমাণ লিখুন')}
               />
             </div>
 
-            {/* Quick Amount Chips */}
             <div className="grid grid-cols-4 gap-2 mt-2.5">
               {presetChips.map((val) => (
                 <button
@@ -271,7 +311,7 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
                       : 'bg-white/[0.04] text-ink-muted hover:text-ink-primary border-white/10'
                   }`}
                 >
-                  {formatBDT(val)}
+                  {fmtBDT(val)}
                 </button>
               ))}
             </div>
@@ -284,11 +324,20 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
             </div>
           )}
 
-          {/* Safety explanation */}
           <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-start gap-2.5 text-xs text-ink-muted">
             <ShieldCheck className="w-4 h-4 text-liquidity-high shrink-0 mt-0.5" />
             <span>
-              Reserving locks physical float for <strong>15 minutes</strong> at ৳0 hold fee without exposing the shop’s exact drawer cash.
+              {isBn ? (
+                <>
+                  দোকানদারের ক্যাশ ড্রয়ারের সঠিক হিসাব প্রকাশ না করেই <strong>১৫ মিনিটের জন্য</strong>{' '}
+                  ৳০ হোল্ড ফিতে নগদ টাকা রিজার্ভ রাখা হয়।
+                </>
+              ) : (
+                <>
+                  Reserving locks physical float for <strong>15 minutes</strong> at ৳0 hold fee
+                  without exposing the shop’s exact drawer cash.
+                </>
+              )}
             </span>
           </div>
 
@@ -299,7 +348,7 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
             fullWidth
             disabled={!agent.isOpen}
           >
-            Lock 15-Minute Cash Reservation
+            {tr('Lock 15-Minute Cash Reservation', '১৫ মিনিটের ক্যাশ রিজার্ভেশন নিশ্চিত করুন')}
           </Button>
         </form>
       )}

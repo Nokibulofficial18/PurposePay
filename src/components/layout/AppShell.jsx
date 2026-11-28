@@ -11,15 +11,20 @@ import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function AppShell() {
   const { pathname } = useLocation();
-  const { activeReceiptModal, setActiveReceiptModal } = usePurposePay();
+  const { language, activeReceiptModal, setActiveReceiptModal } = usePurposePay();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname]);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
+
   return (
     <div className="min-h-screen bg-canvas ambient-canvas text-ink-primary flex flex-col lg:pl-[264px] relative">
-      {/* Subtle non-intrusive dot grid in top region */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 h-80 subtle-dot-matrix opacity-45 [mask-image:linear-gradient(to_bottom,black,transparent)]"

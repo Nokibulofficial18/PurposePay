@@ -4,7 +4,7 @@ import { HeartHandshake, Users, Calendar, ShieldCheck, ArrowRight } from 'lucide
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
-import { formatBDT } from '../../utils/formatters';
+import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function CampaignProgressCard({
   campaign,
@@ -13,6 +13,8 @@ export default function CampaignProgressCard({
   isSelected = false,
   onSelect,
 }) {
+  const { tr, bnNum, fmtBDT } = usePurposePay();
+
   if (!campaign) return null;
 
   return (
@@ -27,35 +29,34 @@ export default function CampaignProgressCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Badge variant="purpose">{campaign.category}</Badge>
-          <Badge variant="demo">{campaign.badgeLabel}</Badge>
+          <Badge variant="purpose">{tr(campaign.category, campaign.categoryBn)}</Badge>
+          <Badge variant="demo">{tr(campaign.badgeLabel, campaign.badgeLabelBn)}</Badge>
         </div>
         <span className="text-xs font-bold text-liquidity-high inline-flex items-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5" />
-          {campaign.guardiansText}
+          {tr(campaign.guardiansText, campaign.guardiansTextBn)}
         </span>
       </div>
 
       <h3 className="text-base sm:text-lg font-bold text-ink-primary mt-3">
-        {campaign.title}
+        {tr(campaign.title, campaign.titleBn)}
       </h3>
       <p className="text-xs text-ink-muted mt-1 line-clamp-2 leading-relaxed">
-        {campaign.story}
+        {tr(campaign.story, campaign.storyBn)}
       </p>
 
-      {/* Progress Section */}
       <div className="mt-4">
         <div className="flex items-baseline justify-between gap-2">
           <div>
             <span className="text-xl font-extrabold text-ink-primary num-tabular">
-              {formatBDT(campaign.totalCollected)}
+              {fmtBDT(campaign.totalCollected)}
             </span>
             <span className="text-xs text-ink-muted ml-1.5 num-tabular">
-              of {formatBDT(campaign.goalAmount)}
+              {tr(`of ${fmtBDT(campaign.goalAmount)}`, `/ লক্ষ্য ${fmtBDT(campaign.goalAmount)}`)}
             </span>
           </div>
           <span className="text-xs font-bold text-purpose-light num-tabular">
-            {campaign.progressPercent}%
+            {bnNum(campaign.progressPercent)}%
           </span>
         </div>
 
@@ -69,11 +70,11 @@ export default function CampaignProgressCard({
         <div className="mt-2.5 flex items-center justify-between text-xs text-ink-muted num-tabular">
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5 text-sky-electric" />
-            {campaign.donorsCount} donors
+            {tr(`${campaign.donorsCount} donors`, `${bnNum(campaign.donorsCount)} জন দাতা`)}
           </span>
           <span className="inline-flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5 text-purpose-light" />
-            {campaign.daysRemaining} days left
+            {tr(`${campaign.daysRemaining} days left`, `${bnNum(campaign.daysRemaining)} দিন বাকি`)}
           </span>
         </div>
       </div>
@@ -84,7 +85,7 @@ export default function CampaignProgressCard({
             to="/campaigns"
             className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink-primary transition-colors"
           >
-            <span>Inspect Proof &amp; Budget</span>
+            <span>{tr('Inspect Proof & Budget', 'প্রমাণপত্র ও বাজেট দেখুন')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           <Button
@@ -96,7 +97,7 @@ export default function CampaignProgressCard({
               onDonate?.(campaign);
             }}
           >
-            Donate Now
+            {tr('Donate Now', 'অনুদান দিন')}
           </Button>
         </div>
       )}

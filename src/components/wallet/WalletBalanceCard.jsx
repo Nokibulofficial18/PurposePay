@@ -14,7 +14,7 @@ import {
 import DemoBanner from '../common/DemoBanner';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
-import { formatBDT } from '../../utils/formatters';
+import { usePurposePay } from '../../context/PurposePayContext';
 
 function GuillochePattern({ stroke = '#38BDF8' }) {
   return (
@@ -38,6 +38,7 @@ export default function WalletBalanceCard({
   campaign,
   onQuickDonate,
 }) {
+  const { tr, bnNum, fmtBDT } = usePurposePay();
   const [hidden, setHidden] = useState(false);
 
   if (variant === 'PURPOSE' && campaign) {
@@ -67,47 +68,55 @@ export default function WalletBalanceCard({
               <div>
                 <div className="flex items-center gap-1.5">
                   <h2 className="text-sm font-extrabold tracking-tight text-ink-primary">
-                    Purpose Wallet
+                    {tr('Purpose Wallet', 'পারপাস ওয়ালেট')}
                   </h2>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purpose/20 text-purpose-light border border-purpose/30">
-                    VAULT
+                    {tr('VAULT', 'ভল্ট')}
                   </span>
                 </div>
                 <p className="text-[11px] text-purpose-light/90 font-medium">
-                  Segregated Cause Vault · 2/3 Guardian Multisig
+                  {tr(
+                    'Segregated Cause Vault · 2/3 Guardian Multisig',
+                    'পৃথককৃত অনুদান ভল্ট · ২/৩ অভিভাবক মাল্টি-সিগ'
+                  )}
                 </p>
               </div>
             </div>
             <Badge variant="emerald" dot>
-              Live Ledger Synced
+              {tr('Live Ledger Synced', 'লাইভ লেজার সংযুক্ত')}
             </Badge>
           </div>
 
           <div className="mt-5">
             <p className="text-xs text-ink-muted font-medium flex items-center gap-1.5">
-              <span>Active Cause:</span>
-              <span className="text-ink-primary font-bold truncate">{campaign.title}</span>
+              <span>{tr('Active Cause:', 'সক্রিয় উদ্যোগ:')}</span>
+              <span className="text-ink-primary font-bold truncate">
+                {tr(campaign.title, campaign.titleBn)}
+              </span>
             </p>
 
             <div className="mt-1.5 flex items-baseline gap-2.5 flex-wrap">
               <span className="text-3xl sm:text-[34px] font-extrabold tracking-tight text-white num-tabular leading-none">
-                {formatBDT(campaign.totalCollected)}
+                {fmtBDT(campaign.totalCollected)}
               </span>
               <span className="text-xs sm:text-sm text-ink-muted font-semibold num-tabular">
-                / {formatBDT(campaign.goalAmount)} goal ({campaign.progressPercent}%)
+                / {fmtBDT(campaign.goalAmount)} {tr('goal', 'লক্ষ্য')} (
+                {bnNum(campaign.progressPercent)}%)
               </span>
             </div>
 
             {/* Segmented Dual-Tone Vault Bar (Held + Verified Disbursed) */}
             <div className="mt-4 w-full h-2.5 rounded-full bg-[#090D19] border border-white/[0.08] overflow-hidden flex p-0.5 gap-0.5">
               <div
-                title={`Held in Vault: ${formatBDT(campaign.heldBalance)}`}
+                title={`${tr('Held in Vault', 'ভল্টে জমা')}: ${fmtBDT(campaign.heldBalance)}`}
                 className="h-full rounded-l-full bg-gradient-to-r from-purpose to-sky-electric transition-all duration-500"
                 style={{ width: `${heldPct}%` }}
               />
               {disbursedPct > 0 && (
                 <div
-                  title={`Verified Disbursed: ${formatBDT(campaign.totalOutflow)}`}
+                  title={`${tr('Verified Disbursed', 'যাচাইকৃত ব্যয়')}: ${fmtBDT(
+                    campaign.totalOutflow
+                  )}`}
                   className="h-full rounded-r-full bg-liquidity-high/85 transition-all duration-500"
                   style={{ width: `${disbursedPct}%` }}
                 />
@@ -119,32 +128,32 @@ export default function WalletBalanceCard({
               <div className="flex flex-wrap items-center gap-3 num-tabular">
                 <span className="inline-flex items-center gap-1.5 text-ink-muted">
                   <span className="w-2 h-2 rounded-full bg-sky-electric" />
-                  Held:{' '}
+                  {tr('Held:', 'ভল্টে জমা:')}{' '}
                   <strong className="text-white font-bold">
-                    {formatBDT(campaign.heldBalance)}
+                    {fmtBDT(campaign.heldBalance)}
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-ink-muted">
                   <span className="w-2 h-2 rounded-full bg-liquidity-high" />
-                  Disbursed:{' '}
+                  {tr('Disbursed:', 'ব্যয়কৃত:')}{' '}
                   <strong className="text-liquidity-high font-bold">
-                    {formatBDT(campaign.totalOutflow)}
+                    {fmtBDT(campaign.totalOutflow)}
                   </strong>
                 </span>
               </div>
               <span className="text-purpose-light font-bold num-tabular">
-                {campaign.donorsCount} Donors
+                {tr(`${campaign.donorsCount} Donors`, `${bnNum(campaign.donorsCount)} জন দাতা`)}
               </span>
             </div>
           </div>
         </div>
 
         <div className="relative z-10 mt-5 pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <DemoBanner compact label="Simulated Demo Data — Round 1 Prototype" />
+          <DemoBanner compact />
           <div className="flex items-center gap-2">
             {onQuickDonate && (
               <Button variant="primary" size="xs" onClick={onQuickDonate}>
-                Donate
+                {tr('Donate', 'অনুদান দিন')}
               </Button>
             )}
             <Link
@@ -152,7 +161,7 @@ export default function WalletBalanceCard({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-ink-primary transition-colors"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-purpose-light" />
-              <span>Public Ledger</span>
+              <span>{tr('Public Ledger', 'পাবলিক লেজার')}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
             </Link>
           </div>
@@ -178,10 +187,10 @@ export default function WalletBalanceCard({
             <div>
               <div className="flex items-center gap-1.5">
                 <h2 className="text-sm font-extrabold tracking-tight text-ink-primary">
-                  Personal Wallet
+                  {tr('Personal Wallet', 'পার্সোনাল ওয়ালেট')}
                 </h2>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-electric/15 text-sky-electric border border-sky-electric/25">
-                  PRIVATE
+                  {tr('PRIVATE', 'ব্যক্তিগত')}
                 </span>
               </div>
               <p className="text-[11px] font-mono text-ink-muted num-tabular">
@@ -194,46 +203,48 @@ export default function WalletBalanceCard({
             type="button"
             onClick={() => setHidden((prev) => !prev)}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.07] text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors"
-            aria-label={hidden ? 'Show balance' : 'Hide balance'}
+            aria-label={hidden ? tr('Show balance', 'ব্যালেন্স দেখান') : tr('Hide balance', 'ব্যালেন্স লুকান')}
           >
             {hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span>{hidden ? 'Show' : 'Hide'}</span>
+            <span>{hidden ? tr('Show', 'দেখান') : tr('Hide', 'লুকান')}</span>
           </button>
         </div>
 
         <div className="mt-5">
-          <p className="text-xs text-ink-muted font-medium">Available Everyday MFS Balance</p>
+          <p className="text-xs text-ink-muted font-medium">
+            {tr('Available Everyday MFS Balance', 'দৈনন্দিন ব্যবহারযোগ্য এমএফএস ব্যালেন্স')}
+          </p>
           <div className="mt-1.5 flex items-baseline gap-2.5 flex-wrap">
             <span className="text-3xl sm:text-[34px] font-extrabold tracking-tight text-ink-primary num-tabular leading-none">
-              {hidden ? '৳ ••••••' : formatBDT(user.personalBalance)}
+              {hidden ? '৳ ••••••' : fmtBDT(user.personalBalance)}
             </span>
-            <Badge variant="sky">Zero Mixing</Badge>
+            <Badge variant="sky">{tr('Zero Mixing', 'তহবিল মিশ্রণমুক্ত')}</Badge>
           </div>
 
           {/* Micro Trust Telemetry Pills */}
           <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px]">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-canvas/65 border border-white/[0.06] text-ink-muted">
               <CheckCircle2 className="w-3 h-3 text-liquidity-high" />
-              ৳0 Experience Fee
+              {tr('৳0 Experience Fee', '৳০ প্ল্যাটফর্ম ফি')}
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-canvas/65 border border-white/[0.06] text-ink-muted">
-              15-Min Cash Lock Ready
+              {tr('15-Min Cash Lock Ready', '১৫ মিনিট ক্যাশ রিজার্ভ প্রস্তুত')}
             </span>
           </div>
         </div>
       </div>
 
       <div className="relative z-10 mt-5 pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <DemoBanner compact label="Simulated Demo Data — Round 1 Prototype" />
+        <DemoBanner compact />
         <div className="flex items-center gap-2">
           <Link to="/send">
             <Button variant="primary" size="xs" leftIcon={<Send className="w-3.5 h-3.5" />}>
-              Send
+              {tr('Send', 'পাঠান')}
             </Button>
           </Link>
           <Link to="/agents">
             <Button variant="secondary" size="xs" leftIcon={<MapPin className="w-3.5 h-3.5" />}>
-              Cash Out
+              {tr('Cash Out', 'ক্যাশ আউট')}
             </Button>
           </Link>
         </div>

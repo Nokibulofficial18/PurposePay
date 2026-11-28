@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function PurposePayLogo({ size = 36, showWordmark = true, compact = false }) {
+export function PurposePayLogo({ size = 36, showWordmark = true, compact = false, lang = 'en' }) {
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <svg
@@ -26,7 +26,10 @@ export function PurposePayLogo({ size = 36, showWordmark = true, compact = false
           d="M15 34V14H25.5C29.9183 14 33.5 17.5817 33.5 22C33.5 26.4183 29.9183 30 25.5 30H20.5V34H15Z"
           fill="url(#pp_violet_grad)"
         />
-        <path d="M20.5 18.8V25.2H25.2C26.9673 25.2 28.4 23.7673 28.4 22C28.4 20.2327 26.9673 18.8 25.2 18.8H20.5Z" fill="#131829" />
+        <path
+          d="M20.5 18.8V25.2H25.2C26.9673 25.2 28.4 23.7673 28.4 22C28.4 20.2327 26.9673 18.8 25.2 18.8H20.5Z"
+          fill="#131829"
+        />
         <circle cx="31" cy="31.5" r="6.5" fill="#090B14" />
         <circle cx="31" cy="31.5" r="5.2" fill="#38BDF8" />
         <path
@@ -52,12 +55,20 @@ export function PurposePayLogo({ size = 36, showWordmark = true, compact = false
         <div className="flex flex-col leading-none">
           <div className="flex items-center gap-1.5">
             <span className="font-bold tracking-tight text-ink-primary text-lg">
-              Purpose<span className="text-purpose-light">Pay</span>
+              {lang === 'bn' ? (
+                <>
+                  পারপাস<span className="text-purpose-light">পে</span>
+                </>
+              ) : (
+                <>
+                  Purpose<span className="text-purpose-light">Pay</span>
+                </>
+              )}
             </span>
           </div>
           {!compact && (
             <span className="text-[10px] font-medium tracking-wider uppercase text-ink-muted mt-0.5">
-              Trust &amp; Liquidity Layer
+              {lang === 'bn' ? 'আস্থা ও তারল্য স্তর' : 'Trust & Liquidity Layer'}
             </span>
           )}
         </div>
@@ -119,7 +130,6 @@ export function UserAvatar({ name = 'User', color = 'violet', size = 'md', verif
 }
 
 export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 136 }) {
-  // Deterministic pseudo-random matrix from code characters for crisp offline QR visual
   const seed = code.split('').reduce((acc, ch, idx) => acc + ch.charCodeAt(0) * (idx + 3), 17);
   const cells = [];
   const grid = 13;
@@ -149,7 +159,6 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 100 100" className="w-full h-full" aria-label={`QR Code for ${code}`}>
-        {/* 3 Finder Squares */}
         {[
           { x: 0, y: 0 },
           { x: (grid - 3.6) * unit, y: 0 },
@@ -177,7 +186,6 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 
           </g>
         ))}
 
-        {/* Data Modules */}
         {cells.map(({ r, c }) => (
           <rect
             key={`${r}-${c}`}

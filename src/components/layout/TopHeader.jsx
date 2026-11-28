@@ -8,6 +8,8 @@ import { usePurposePay } from '../../context/PurposePayContext';
 export default function TopHeader() {
   const {
     t,
+    tr,
+    bnNum,
     language,
     setLanguage,
     user,
@@ -21,7 +23,7 @@ export default function TopHeader() {
         {/* Left: Mobile Brand OR Desktop Tagline Pill */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link to="/" className="lg:hidden shrink-0">
-            <PurposePayLogo size={32} compact />
+            <PurposePayLogo size={32} compact lang={language} />
           </Link>
 
           <div className="hidden lg:flex items-center gap-2.5 min-w-0">
@@ -41,7 +43,7 @@ export default function TopHeader() {
           {/* Segmented Language Pill EN | বাং */}
           <div
             role="group"
-            aria-label="Interface language switcher"
+            aria-label={tr('Interface language switcher', 'ভাষা পরিবর্তন করুন')}
             className="inline-flex items-center p-0.5 rounded-xl bg-card border border-white/10 shadow-specular"
           >
             <button
@@ -72,13 +74,13 @@ export default function TopHeader() {
           <button
             type="button"
             onClick={() => setIsNotificationOpen(true)}
-            aria-label="Open notifications panel"
+            aria-label={tr('Open notifications panel', 'নোটিফিকেশন প্যানেল খুলুন')}
             className="relative p-2 rounded-xl bg-card hover:bg-card-hover border border-white/10 shadow-specular text-ink-muted hover:text-ink-primary transition-all"
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
               <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-purpose text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-canvas num-tabular">
-                {unreadNotificationsCount}
+                {bnNum(unreadNotificationsCount)}
               </span>
             )}
           </button>
@@ -95,9 +97,11 @@ export default function TopHeader() {
               verified={user.kycVerified}
             />
             <div className="hidden md:flex flex-col text-left leading-tight">
-              <span className="text-xs font-bold text-ink-primary">{user.name}</span>
+              <span className="text-xs font-bold text-ink-primary">
+                {tr(user.name, user.nameBn)}
+              </span>
               <span className="text-[10px] text-liquidity-high font-semibold num-tabular">
-                {user.tier} · {user.trustScore}%
+                {tr(user.tier, user.tierBn)} · {bnNum(user.trustScore)}%
               </span>
             </div>
           </Link>

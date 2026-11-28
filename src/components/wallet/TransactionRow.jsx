@@ -7,9 +7,11 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import Badge from '../common/Badge';
-import { formatBDT } from '../../utils/formatters';
+import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function TransactionRow({ transaction, onSelect }) {
+  const { tr, fmtBDT } = usePurposePay();
+
   const isIncoming = transaction.direction === 'IN';
   const isPurpose = transaction.walletType === 'PURPOSE';
   const isCashOut = transaction.type === 'CASH_OUT';
@@ -54,15 +56,21 @@ export default function TransactionRow({ transaction, onSelect }) {
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-bold text-ink-primary truncate">
-              {transaction.counterparty}
+              {tr(transaction.counterparty, transaction.counterpartyBn)}
             </span>
             <Badge variant={isPurpose ? 'purpose' : isCashOut ? 'sky' : 'neutral'}>
-              {isPurpose ? 'Purpose Wallet' : isCashOut ? 'Agent Cash-Out' : 'Personal'}
+              {isPurpose
+                ? tr('Purpose Wallet', 'পারপাস ওয়ালেট')
+                : isCashOut
+                ? tr('Agent Cash-Out', 'এজেন্ট ক্যাশ-আউট')
+                : tr('Personal', 'পার্সোনাল')}
             </Badge>
           </div>
-          <p className="text-xs text-ink-muted truncate mt-0.5">{transaction.note}</p>
+          <p className="text-xs text-ink-muted truncate mt-0.5">
+            {tr(transaction.note, transaction.noteBn)}
+          </p>
           <div className="flex items-center gap-2 text-[11px] text-ink-subtle num-tabular mt-1">
-            <span>{transaction.timestamp}</span>
+            <span>{tr(transaction.timestamp, transaction.timestampBn)}</span>
             <span className="opacity-40">•</span>
             <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] text-ink-muted">
               {transaction.txnId}
@@ -83,10 +91,10 @@ export default function TransactionRow({ transaction, onSelect }) {
             }`}
           >
             {isIncoming ? '+' : '-'}
-            {formatBDT(transaction.amount)}
+            {fmtBDT(transaction.amount)}
           </p>
           <p className="text-[10px] font-semibold text-sky-electric/80 group-hover:text-sky-electric">
-            View Voucher
+            {tr('View Voucher', 'ভাউচার দেখুন')}
           </p>
         </div>
         <ChevronRight className="w-4 h-4 text-ink-subtle group-hover:text-ink-primary group-hover:translate-x-0.5 transition-all" />

@@ -11,10 +11,15 @@
   body {
     background-color: #090B14;
     color: #F8FAFC;
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[lang="bn"] body {
+    font-family: 'Hind Siliguri', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    line-height: 1.6;
   }
 
   * {
