@@ -22,7 +22,7 @@ export default function ToastViewport() {
   return (
     <div
       aria-live="polite"
-      className="fixed top-16 sm:top-20 right-3 left-3 sm:left-auto sm:w-96 z-[75] flex flex-col gap-2 pointer-events-none"
+      className="fixed top-16 sm:top-20 right-3 left-3 sm:left-auto sm:w-96 z-[55] flex flex-col gap-2 pointer-events-none"
     >
       {toasts.map((toast) => (
         <div

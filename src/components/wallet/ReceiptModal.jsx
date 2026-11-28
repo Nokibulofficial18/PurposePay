@@ -13,12 +13,24 @@ import Button from '../common/Button';
 import { usePurposePay } from '../../context/PurposePayContext';
 
 export default function ReceiptModal({ transaction, isOpen, onClose }) {
-  const { tr, fmtBDT, addToast } = usePurposePay();
+  const { isBn, tr, fmtBDT, addToast } = usePurposePay();
 
   if (!transaction) return null;
 
   const isPurpose = transaction.walletType === 'PURPOSE';
   const isIncoming = transaction.direction === 'IN';
+  const isCashOut = transaction.type === 'CASH_OUT';
+
+  const destinationLabel = isPurpose
+    ? tr(
+        transaction.campaignTitle || 'Purpose campaign',
+        transaction.campaignTitleBn || transaction.campaignTitle || 'পারপাস ক্যাম্পেইন'
+      )
+    : isCashOut
+    ? tr('Agent counter cash-out', 'এজেন্ট কাউন্টার ক্যাশ-আউট')
+    : isBn
+    ? `${transaction.counterpartyBn || transaction.counterparty}-এর পার্সোনাল ওয়ালেট`
+    : `${transaction.counterparty}’s personal wallet`;
 
   const handleCopyTxn = () => {
     if (navigator?.clipboard?.writeText) {
@@ -47,10 +59,10 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={tr('Official In-App Payment Voucher', 'অফিশিয়াল ইন-অ্যাপ পেমেন্ট ভাউচার')}
+      title={tr('Transaction Receipt', 'লেনদেনের রসিদ')}
       subtitle={tr(
-        'Simulated Demo Receipt — Verified on PurposePay Layer',
-        'সিমুলেটেড ডেমো রসিদ — পারপাস-পে স্তরে যাচাইকৃত'
+        'Verified in-app voucher (simulated demo)',
+        'যাচাইকৃত ইন-অ্যাপ পেমেন্ট ভাউচার (সিমুলেটেড ডেমো)'
       )}
     >
       <div className="space-y-4">
@@ -60,12 +72,10 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
               <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
             </div>
             <Badge variant={isPurpose ? 'purpose' : 'emerald'}>
-              {isPurpose
-                ? tr('Purpose Wallet · Publicly Audited', 'পারপাস ওয়ালেট · পাবলিক অডিটকৃত')
-                : tr(transaction.status, transaction.statusBn)}
+              {tr(transaction.status, transaction.statusBn)}
             </Badge>
-            <p className="mt-3 text-display text-ink num-tabular">
-              {isIncoming ? '+' : ''}
+            <p className="mt-2.5 hero-balance text-ink num-tabular">
+              {isIncoming ? '+' : '−'}
               {fmtBDT(transaction.amount)}
             </p>
             <p className="text-caption text-ink-muted mt-1 num-tabular">
@@ -80,75 +90,74 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
           </div>
 
           <div className="p-5 space-y-2.5 text-caption">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-ink-muted">
-                {tr('Transaction Reference', 'লেনদেন রেফারেন্স আইডি')}
+                {tr('Transaction ID', 'লেনদেন আইডি')}
               </span>
               <button
                 type="button"
                 onClick={handleCopyTxn}
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full bg-surface-sunken hover:bg-brand-soft font-mono font-medium text-ink transition-colors num-tabular"
+                className="press-scale inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full bg-surface-sunken hover:bg-brand-soft font-mono font-medium text-ink num-tabular"
               >
                 <span>{transaction.txnId}</span>
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-ink-muted shrink-0">
                 {isIncoming
-                  ? tr('Verified Sender', 'যাচাইকৃত প্রেরক')
-                  : tr('Verified Recipient / Agent', 'যাচাইকৃত প্রাপক / এজেন্ট')}
+                  ? tr('Sender', 'প্রেরক')
+                  : isCashOut
+                  ? tr('Agent', 'এজেন্ট')
+                  : tr('Recipient', 'প্রাপক')}
               </span>
-              <span className="font-semibold text-ink text-right">
+              <span className="font-semibold text-ink text-right break-words">
                 {tr(transaction.counterparty, transaction.counterpartyBn)}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">
-                {tr('Account / Counter Ref', 'অ্যাকাউন্ট / কাউন্টার রেফারেন্স')}
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-ink-muted shrink-0">
+                {tr('Destination', 'গন্তব্য')}
               </span>
-              <span className="text-ink font-mono num-tabular">
+              <span className="font-semibold text-brand-ink text-right break-words">
+                {destinationLabel}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-ink-muted">
+                {tr('Account / Ref', 'অ্যাকাউন্ট / রেফারেন্স')}
+              </span>
+              <span className="text-ink font-mono num-tabular text-right">
                 {transaction.counterpartyPhone}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">{tr('Wallet Routing', 'গন্তব্য ওয়ালেট')}</span>
-              <span className="font-semibold text-ink text-right">
-                {isPurpose
-                  ? `${tr('Purpose Vault', 'পারপাস ভল্ট')} (${tr(
-                      transaction.campaignTitle,
-                      transaction.campaignTitleBn
-                    )})`
-                  : tr('Personal Everyday Wallet', 'পার্সোনাল দৈনন্দিন ওয়ালেট')}
-              </span>
-            </div>
-
             {isPurpose && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">{tr('Donor Identity Mode', 'দাতার পরিচয় মোড')}</span>
-                <span className="text-ink">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-ink-muted">{tr('Donor visibility', 'দাতার পরিচয়')}</span>
+                <span className="text-ink text-right">
                   {transaction.isAnonymous
-                    ? tr('Anonymous Donor', 'নাম প্রকাশে অনিচ্ছুক দাতা')
-                    : tr('Named Verified Donor', 'নামসহ যাচাইকৃত দাতা')}
+                    ? tr('Anonymous donor', 'নাম প্রকাশে অনিচ্ছুক দাতা')
+                    : tr('Named verified donor', 'নামসহ যাচাইকৃত দাতা')}
                 </span>
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">{tr('PurposePay Layer Fee', 'পারপাস-পে ফি')}</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-ink-muted">{tr('Fee', 'ফি')}</span>
               <span className="text-positive font-semibold num-tabular">
-                {tr('৳0 (Free)', '৳০ (ফ্রি)')}
+                {tr('৳0', '৳০')}
               </span>
             </div>
 
             <div className="pt-2 border-t border-line">
               <span className="text-ink-muted block mb-1">
-                {tr('Attached Note / Purpose', 'সংযুক্ত নোট / উদ্দেশ্য')}
+                {tr('Note / Purpose', 'নোট / উদ্দেশ্য')}
               </span>
-              <p className="text-ink bg-surface-canvas p-2.5 rounded-btn italic">
+              <p className="text-ink bg-surface-canvas p-2.5 rounded-btn break-words">
                 “{tr(transaction.note, transaction.noteBn)}”
               </p>
             </div>
@@ -162,8 +171,8 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
               {tr('Only in-app receipts confirm payment.', 'শুধুমাত্র ইন-অ্যাপ রসিদ পেমেন্ট নিশ্চিত করে।')}
             </strong>{' '}
             {tr(
-              'Unverified SMS texts never settle PurposePay balances.',
-              'যাচাইবিহীন SMS বার্তায় কখনো পারপাস-পে ব্যালেন্স নিষ্পত্তি হয় না।'
+              'Fake SMS screenshots never change wallet balances.',
+              'ভুয়া SMS স্ক্রিনশটে কখনো ব্যালেন্স পরিবর্তন হয় না।'
             )}
           </span>
         </div>
@@ -176,7 +185,7 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
             leftIcon={<Share2 className="w-4 h-4" aria-hidden="true" />}
             onClick={handleSimulateDownload}
           >
-            {tr('Share / Save Voucher', 'ভাউচার শেয়ার / সংরক্ষণ')}
+            {tr('Save / Share receipt', 'রসিদ সংরক্ষণ / শেয়ার')}
           </Button>
           {isPurpose && (
             <Link to="/ledger" onClick={onClose} className="w-full">

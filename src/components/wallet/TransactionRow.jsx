@@ -6,16 +6,31 @@ import {
   Banknote,
   ChevronRight,
 } from 'lucide-react';
-import Badge from '../common/Badge';
-import Card from '../common/Card';
 import { usePurposePay } from '../../context/PurposePayContext';
 
-export default function TransactionRow({ transaction, onSelect }) {
+/*
+ * Chronological activity row:
+ * - Left: icon, counterparty name + clear transaction direction, date underneath.
+ * - Right: right-aligned tabular amount + subtle chevron.
+ * - Transaction IDs and voucher details live inside ReceiptModal when selected.
+ */
+export default function TransactionRow({ transaction, onSelect, divided = false }) {
   const { tr, fmtBDT } = usePurposePay();
 
   const isIncoming = transaction.direction === 'IN';
   const isPurpose = transaction.walletType === 'PURPOSE';
   const isCashOut = transaction.type === 'CASH_OUT';
+
+  const directionLabel = isPurpose
+    ? tr(
+        `Campaign donation · ${transaction.campaignTitle || 'Purpose campaign'}`,
+        `ক্যাম্পেইন অনুদান · ${transaction.campaignTitleBn || transaction.campaignTitle || 'পারপাস ক্যাম্পেইন'}`
+      )
+    : isCashOut
+    ? tr('Cash out · Agent counter', 'ক্যাশ আউট · এজেন্ট কাউন্টার')
+    : isIncoming
+    ? tr('Received · Personal wallet', 'প্রাপ্তি · পার্সোনাল ওয়ালেট')
+    : tr('Sent · Personal wallet', 'প্রেরিত · পার্সোনাল ওয়ালেট');
 
   const renderIcon = () => {
     if (isPurpose) {
@@ -50,61 +65,43 @@ export default function TransactionRow({ transaction, onSelect }) {
     <button
       type="button"
       onClick={() => onSelect?.(transaction)}
-      className="w-full text-left rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink group"
+      className={`press-scale w-full text-left flex items-center justify-between gap-3 py-3.5 px-4 sm:px-5 transition-colors hover:bg-surface-sunken/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink group ${
+        divided ? '' : 'rounded-row bg-surface-card shadow-card'
+      }`}
     >
-      <Card interactive padding="p-4" className="flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex items-start sm:items-center gap-3.5 min-w-0">
         {renderIcon()}
         <div className="min-w-0">
-          <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-            <span className="text-body font-medium text-ink truncate">
-              {tr(transaction.counterparty, transaction.counterpartyBn)}
-            </span>
-            <Badge variant={isPurpose ? 'purpose' : isCashOut ? 'sky' : 'neutral'}>
-              {isPurpose
-                ? tr('Purpose Wallet', 'পারপাস ওয়ালেট')
-                : isCashOut
-                ? tr('Agent Cash-Out', 'এজেন্ট ক্যাশ-আউট')
-                : tr('Personal', 'পার্সোনাল')}
-            </Badge>
-          </div>
-          <p className="text-caption text-ink-muted truncate mt-0.5">
-            {tr(transaction.note, transaction.noteBn)}
+          <p className="text-card-title text-ink leading-snug break-words">
+            {tr(transaction.counterparty, transaction.counterpartyBn)}
           </p>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-muted num-tabular mt-1">
-            <span className="whitespace-nowrap">{tr(transaction.timestamp, transaction.timestampBn)}</span>
-            <span className="opacity-40" aria-hidden="true">•</span>
-            <span className="font-mono text-micro whitespace-nowrap px-1.5 py-0.5 rounded-md bg-surface-sunken text-ink-muted">
-              {transaction.txnId}
-            </span>
-          </div>
+          <p className="text-caption text-ink-muted leading-snug mt-0.5">
+            {directionLabel}
+          </p>
+          <p className="text-micro sm:text-caption text-ink-muted/90 num-tabular mt-0.5">
+            {tr(transaction.timestamp, transaction.timestampBn)}
+          </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0">
-        <div className="text-right">
-          <p
-            className={`text-amount num-tabular ${
-              isIncoming
-                ? 'text-positive'
-                : isPurpose
-                ? 'text-brand-ink'
-                : 'text-ink'
-            }`}
-          >
-            {isIncoming ? '+' : '-'}
-            {fmtBDT(transaction.amount)}
-          </p>
-          <p className="text-micro font-medium text-brand-ink group-hover:underline">
-            {tr('View Voucher', 'ভাউচার দেখুন')}
-          </p>
-        </div>
+      <div className="flex items-center gap-2 shrink-0 pl-2">
+        <span
+          className={`text-amount num-tabular text-right whitespace-nowrap ${
+            isIncoming
+              ? 'text-positive'
+              : isPurpose
+              ? 'text-brand-ink'
+              : 'text-ink'
+          }`}
+        >
+          {isIncoming ? '+' : '−'}
+          {fmtBDT(transaction.amount)}
+        </span>
         <ChevronRight
-          className="w-4 h-4 text-ink group-hover:translate-x-0.5 transition-transform"
+          className="w-4 h-4 text-ink-muted group-hover:text-ink group-hover:translate-x-0.5 transition-transform shrink-0"
           aria-hidden="true"
         />
       </div>
-      </Card>
     </button>
   );
 }

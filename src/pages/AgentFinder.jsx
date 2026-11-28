@@ -1,35 +1,59 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Search,
-  ShieldCheck,
+  MapPin,
   SlidersHorizontal,
   Map as MapIcon,
   List,
   MapPinOff,
-  Banknote,
+  ShieldCheck,
+  ChevronDown,
 } from 'lucide-react';
 import { usePurposePay } from '../context/PurposePayContext';
 import InteractiveMapCanvas from '../components/agents/InteractiveMapCanvas';
 import AgentCard from '../components/agents/AgentCard';
 import ReservationModal from '../components/agents/ReservationModal';
 import ActiveReservationBanner from '../components/agents/ActiveReservationBanner';
-import DemoBanner from '../components/common/DemoBanner';
+import Card from '../components/common/Card';
 import EmptyState from '../components/common/EmptyState';
 import { canBandCoverAmount } from '../utils/formatters';
 
 const LIQUIDITY_RANK = { HIGH: 3, MEDIUM: 2, LOW: 1 };
+const QUICK_CASH_AMOUNTS = [2000, 5000, 10000, 22000];
 
+/*
+ * Agent Finder organized around the cash-out task:
+ * 1. Lead with "How much cash do you need?"
+ * 2. Put location search next, and secondary filters behind "Filters"
+ * 3. Start on list view on mobile with "Show map"; keep list + map side by side on desktop
+ * 4. Bidirectional list ↔ map selection sync with smooth scroll & map pan
+ */
 export default function AgentFinder() {
+  const [searchParams] = useSearchParams();
   const { isBn, tr, bnNum, fmtBDT, agents } = usePurposePay();
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [minPayoutAmount, setMinPayoutAmount] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState('DISTANCE');
-  const [mobileView, setMobileView] = useState('SPLIT_LIST');
+  const [mobileShowMap, setMobileShowMap] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState(agents[0] || null);
   const [modalAgent, setModalAgent] = useState(null);
+  const [reservingAgentId, setReservingAgentId] = useState(null);
+
+  const amountInputRef = useRef(null);
+  const cardRefs = useRef({});
+
+  // When arriving from Home "Cash out" (/agents?cashout=1), focus the cash amount input
+  useEffect(() => {
+    if (searchParams.get('cashout') === '1' || searchParams.get('reserve') === '1') {
+      requestAnimationFrame(() => {
+        amountInputRef.current?.focus({ preventScroll: true });
+      });
+    }
+  }, [searchParams]);
 
   const filteredAgents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -64,6 +88,25 @@ export default function AgentFinder() {
       });
   }, [agents, searchQuery, minPayoutAmount, openOnly, verifiedOnly, sortBy]);
 
+  const activeSecondaryFiltersCount =
+    (openOnly ? 1 : 0) + (verifiedOnly ? 1 : 0) + (sortBy !== 'DISTANCE' ? 1 : 0);
+
+  const handleSelectAgent = (agent, source = 'LIST') => {
+    setSelectedAgent(agent);
+    if (source === 'MAP') {
+      const cardEl = cardRefs.current[agent.id];
+      if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+        const prefersReduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        cardEl.scrollIntoView({
+          behavior: prefersReduced ? 'auto' : 'smooth',
+          block: 'nearest',
+        });
+      }
+    }
+  };
+
   const handleResetFilters = () => {
     setSearchQuery('');
     setMinPayoutAmount('');
@@ -72,272 +115,290 @@ export default function AgentFinder() {
     setSortBy('DISTANCE');
   };
 
+  const effectiveSelected = filteredAgents.some((a) => a.id === selectedAgent?.id)
+    ? selectedAgent
+    : filteredAgents[0] || null;
+
   return (
     <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title-lg text-ink">
-            {tr(
-              'Liquidity-Aware Cash-Out Agent Finder',
-              'ক্যাশ-তারল্য ভিত্তিক নিকটস্থ এজেন্ট অনুসন্ধান'
-            )}
-          </h1>
-          <p className="text-body text-ink/80 mt-1">
-            {tr(
-              'Verify physical cash availability before walking over and lock a 15-minute cash reservation.',
-              'দোকানে হেঁটে যাওয়ার আগেই নগদ ক্যাশ থাকার নিশ্চয়তা দেখুন এবং ১৫ মিনিটের জন্য ক্যাশ রিজার্ভ করুন।'
-            )}
-          </p>
-        </div>
-        <DemoBanner
-          compact
-          label="Simulated Demo Liquidity — Round 1 Prototype"
-          labelBn="সিমুলেটেড ডেমো তারল্য — রাউন্ড ১ প্রোটোটাইপ"
-        />
+      {/* Page Heading */}
+      <div>
+        <h1 className="page-heading text-ink">
+          {tr('Find a Cash-Out Agent', 'ক্যাশ-আউট এজেন্ট খুঁজুন')}
+        </h1>
+        <p className="text-body text-ink/80 mt-1">
+          {tr(
+            'Check approximate cash availability nearby and lock a 15-minute reservation before walking over.',
+            'কাছের দোকানে আনুমানিক ক্যাশ থাকার নিশ্চয়তা দেখুন এবং যাওয়ার আগে ১৫ মিনিটের জন্য রিজার্ভ করুন।'
+          )}
+        </p>
       </div>
 
-      {/* Privacy & Agent Safety Banner */}
-      <div className="p-4 rounded-card bg-surface-card shadow-card flex items-start gap-3">
-        <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">
-          <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-        </div>
-        <div className="text-caption">
-          <p className="text-card-title text-ink">
-            {tr(
-              'Why PurposePay Shows Safe Liquidity Bands — Never Exact Drawer Figures',
-              'কেন পারপাস-পে ক্যাশ ড্রয়ারের সঠিক টাকার বদলে নিরাপদ তারল্য ব্যান্ড দেখায়'
-            )}
-          </p>
-          <p className="text-ink-muted mt-1">
-            {isBn ? (
-              <>
-                দোকানে ঠিক কত টাকা ক্যাশ আছে তা প্রকাশ করলে এমএফএস এজেন্টরা ছিনতাই বা ডাকাতির ঝুঁকিতে পড়তে পারেন। তাই নিরাপদ ব্যান্ড (
-                <span className="text-positive font-semibold">উচ্চ &gt;৳২০ হাজার</span>,{' '}
-                <span className="text-caution font-semibold">মাঝারি ৳৫–২০ হাজার</span>,{' '}
-                <span className="text-negative font-semibold">স্বল্প &lt;৳৫ হাজার</span>) দেখিয়ে এজেন্টের নিরাপত্তা ও আপনার সফল ক্যাশ-আউট উভয়ই নিশ্চিত করা হয়।
-              </>
-            ) : (
-              <>
-                Displaying exact cash holdings exposes neighborhood MFS shopkeepers to robbery risk. Safe bands (
-                <span className="text-positive font-semibold">High &gt;৳20k</span>,{' '}
-                <span className="text-caution font-semibold">Medium ৳5k–20k</span>,{' '}
-                <span className="text-negative font-semibold">Low &lt;৳5k</span>) protect agent safety while guaranteeing your withdrawal won’t fail.
-              </>
-            )}
-          </p>
-        </div>
-      </div>
-
-      {/* Active Reservation Strip */}
+      {/* Confirmed Reservation Hold Banner (rendered ONLY after reservation flow succeeds) */}
       <ActiveReservationBanner />
 
-      {/* Filter & Smart Amount Controls */}
-      <div className="p-4 rounded-card bg-surface-card shadow-card space-y-3.5">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          {/* Search Input */}
-          <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={tr(
-                'Search Mohakhali, Badda, Niketan, shop name...',
-                'মহাখালী, বাড্ডা, নিকেতন বা দোকানের নাম খুঁজুন...'
-              )}
-              aria-label={tr('Search by area or shop name', 'এলাকা বা দোকানের নাম দিয়ে খুঁজুন')}
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
-            />
-          </div>
-
-          {/* Smart Payout Filter */}
-          <div className="md:col-span-4 relative">
-            <Banknote className="w-4 h-4 text-brand-ink absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              type="number"
-              min="0"
-              step="500"
-              value={minPayoutAmount}
-              onChange={(e) => setMinPayoutAmount(e.target.value)}
-              placeholder={tr(
-                'Can pay me at least ৳ (e.g. 10000)',
-                'কমপক্ষে কত টাকা তুলবেন ৳ (যেমন ১০০০০)'
-              )}
-              aria-label={tr('Can pay me at least amount in BDT', 'সর্বনিম্ন ক্যাশ-আউট পরিমাণ')}
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-medium text-ink placeholder:text-ink-muted placeholder:font-normal num-tabular"
-            />
-          </div>
-
-          {/* Sort Dropdown */}
-          <div className="md:col-span-3 relative">
-            <SlidersHorizontal className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label={tr('Sort agents', 'এজেন্ট সাজান')}
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-medium text-ink"
+      {/* Task Controls: 1. How much cash? → 2. Location → 3. Secondary Filters */}
+      <Card padding="p-4 sm:p-5" className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+          {/* 1. How much cash do you need? */}
+          <div className="md:col-span-6">
+            <label
+              htmlFor="cashout-need-input"
+              className="block text-body font-semibold text-ink mb-1.5"
             >
-              <option value="DISTANCE" className="bg-surface-card text-ink">
-                {tr('Sort: Nearest Distance', 'ক্রম: সবচেয়ে কাছে')}
-              </option>
-              <option value="LIQUIDITY" className="bg-surface-card text-ink">
-                {tr('Sort: Highest Liquidity', 'ক্রম: সর্বোচ্চ ক্যাশ তারল্য')}
-              </option>
-            </select>
+              {tr('How much cash do you need?', 'আপনার কত টাকা ক্যাশ প্রয়োজন?')}
+            </label>
+            <div className="relative">
+              <span
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-title font-semibold text-brand-ink select-none"
+                aria-hidden="true"
+              >
+                ৳
+              </span>
+              <input
+                ref={amountInputRef}
+                id="cashout-need-input"
+                type="number"
+                min="0"
+                step="500"
+                value={minPayoutAmount}
+                onChange={(e) => setMinPayoutAmount(e.target.value)}
+                placeholder={tr('Enter amount (e.g. 10000)', 'টাকার পরিমাণ লিখুন (যেমন ১০০০০)')}
+                className="w-full min-h-[48px] pl-10 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-semibold text-ink placeholder:text-ink-muted placeholder:font-normal num-tabular"
+              />
+            </div>
+          </div>
+
+          {/* 2. Location next */}
+          <div className="md:col-span-6">
+            <label
+              htmlFor="agent-location-input"
+              className="block text-caption font-medium text-ink-muted mb-1.5"
+            >
+              {tr('Location or shop name', 'এলাকা বা দোকানের নাম')}
+            </label>
+            <div className="relative">
+              <MapPin
+                className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="agent-location-input"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={tr(
+                  'Mohakhali, Badda, Niketan, shop name...',
+                  'মহাখালী, বাড্ডা, নিকেতন বা দোকানের নাম...'
+                )}
+                className="w-full min-h-[48px] pl-10 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Filter Pills & Quick Smart Amount Chips */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        {/* Quick Cash Chips + Secondary "Filters" Toggle + Count */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
+            {QUICK_CASH_AMOUNTS.map((amt) => {
+              const active = Number(minPayoutAmount) === amt;
+              return (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))}
+                  aria-pressed={active}
+                  className={`press-scale min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border num-tabular ${
+                    active
+                      ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                      : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+                  }`}
+                >
+                  {fmtBDT(amt)}
+                </button>
+              );
+            })}
+
+            {/* Secondary Filters Trigger */}
             <button
               type="button"
-              onClick={() => setOpenOnly((v) => !v)}
-              aria-pressed={openOnly}
-              className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border transition-colors ${
-                openOnly
-                  ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className={`press-scale inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border ${
+                filtersOpen || activeSecondaryFiltersCount > 0
+                  ? 'bg-brand-soft text-brand-ink border-brand/30'
                   : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
               }`}
             >
-              {openOnly ? tr('✓ Open Now', '✓ এখন খোলা') : tr('Open Now', 'এখন খোলা')}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setVerifiedOnly((v) => !v)}
-              aria-pressed={verifiedOnly}
-              className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border transition-colors ${
-                verifiedOnly
-                  ? 'bg-surface-ink text-ink-inverse border-surface-ink'
-                  : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
-              }`}
-            >
-              {verifiedOnly
-                ? tr('✓ Verified Agents Only', '✓ শুধু ভেরিফায়েড এজেন্ট')
-                : tr('Verified Agents Only', 'শুধু ভেরিফায়েড এজেন্ট')}
-            </button>
-
-            {[10000, 22000].map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                onClick={() =>
-                  setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))
-                }
-                aria-pressed={Number(minPayoutAmount) === amt}
-                className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border num-tabular transition-colors ${
-                  Number(minPayoutAmount) === amt
-                    ? 'bg-surface-ink text-ink-inverse border-surface-ink'
-                    : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+              <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{tr('Filters', 'ফিল্টার')}</span>
+              {activeSecondaryFiltersCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-surface-ink text-ink-inverse text-micro num-tabular">
+                  {bnNum(activeSecondaryFiltersCount)}
+                </span>
+              )}
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-fast ${
+                  filtersOpen ? 'rotate-180' : ''
                 }`}
-              >
-                ≥ {fmtBDT(amt)}
-              </button>
-            ))}
+                aria-hidden="true"
+              />
+            </button>
           </div>
 
           <span className="text-caption text-ink-muted num-tabular">
             {isBn ? (
               <>
-                মোট {bnNum(agents.length)}টির মধ্যে{' '}
-                <strong className="font-semibold text-ink">{bnNum(filteredAgents.length)}টি</strong> নিকটস্থ এজেন্ট দেখাচ্ছে
+                <strong className="font-semibold text-ink">{bnNum(filteredAgents.length)}টি</strong>{' '}
+                এজেন্ট পাওয়া গেছে
               </>
             ) : (
               <>
-                Showing <strong className="font-semibold text-ink">{filteredAgents.length}</strong> of{' '}
-                {agents.length} nearby agents
+                <strong className="font-semibold text-ink">{filteredAgents.length}</strong>{' '}
+                {filteredAgents.length === 1 ? 'agent' : 'agents'} eligible
               </>
             )}
           </span>
         </div>
-      </div>
 
-      {/* Mobile Segmented Toggle: Map View | List View */}
-      <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-full bg-surface-card shadow-card">
+        {/* Smoothly Collapsible Secondary Filters */}
+        <div className="collapse-grid" data-open={filtersOpen}>
+          <div className="collapse-inner">
+            <div className="pt-3 border-t border-line space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setOpenOnly((v) => !v)}
+                  aria-pressed={openOnly}
+                  className={`press-scale min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border ${
+                    openOnly
+                      ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                      : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+                  }`}
+                >
+                  {openOnly ? tr('✓ Open now', '✓ এখন খোলা') : tr('Open now', 'এখন খোলা')}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVerifiedOnly((v) => !v)}
+                  aria-pressed={verifiedOnly}
+                  className={`press-scale min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border ${
+                    verifiedOnly
+                      ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                      : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+                  }`}
+                >
+                  {verifiedOnly
+                    ? tr('✓ Verified agents only', '✓ শুধু ভেরিফায়েড এজেন্ট')
+                    : tr('Verified agents only', 'শুধু ভেরিফায়েড এজেন্ট')}
+                </button>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label={tr('Sort agents', 'এজেন্ট সাজান')}
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-caption font-medium text-ink"
+                >
+                  <option value="DISTANCE">
+                    {tr('Sort: Nearest first', 'ক্রম: সবচেয়ে কাছে')}
+                  </option>
+                  <option value="LIQUIDITY">
+                    {tr('Sort: Highest cash band', 'ক্রম: সর্বোচ্চ ক্যাশ ব্যান্ড')}
+                  </option>
+                </select>
+              </div>
+
+              <p className="text-caption text-ink-muted flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-positive shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {tr(
+                    'Approximate cash bands (High >৳20k, Medium ৳5k–20k, Low <৳5k) protect shopkeepers while confirming whether an agent can cover your withdrawal.',
+                    'দোকানদারের নিরাপত্তার স্বার্থে সঠিক অঙ্কের বদলে আনুমানিক ক্যাশ ব্যান্ড (উচ্চ >৳২০হা., মাঝারি ৳৫–২০হা., স্বল্প <৳৫হা.) দেখানো হয়।'
+                  )}
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Mobile View Switch: Start with list, offer "Show map" */}
+      <div className="lg:hidden flex items-center justify-between gap-2">
+        <span className="text-caption font-semibold text-ink">
+          {mobileShowMap
+            ? tr('Agent map', 'এজেন্ট ম্যাপ')
+            : tr('Nearby agents', 'কাছের এজেন্ট তালিকা')}
+        </span>
         <button
           type="button"
-          onClick={() => setMobileView('SPLIT_LIST')}
-          aria-pressed={mobileView === 'SPLIT_LIST'}
-          className={`min-h-[44px] rounded-full text-caption font-medium flex items-center justify-center gap-1.5 transition-colors ${
-            mobileView === 'SPLIT_LIST'
-              ? 'bg-surface-ink text-ink-inverse'
-              : 'text-ink-muted hover:text-ink hover:bg-surface-sunken'
-          }`}
+          onClick={() => setMobileShowMap((v) => !v)}
+          className="press-scale inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full bg-surface-ink text-ink-inverse text-caption font-medium shadow-card"
         >
-          <List className="w-4 h-4" aria-hidden="true" />
-          <span>
-            {tr(
-              `List View (${filteredAgents.length})`,
-              `তালিকা ভিউ (${bnNum(filteredAgents.length)})`
-            )}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileView('MAP')}
-          aria-pressed={mobileView === 'MAP'}
-          className={`min-h-[44px] rounded-full text-caption font-medium flex items-center justify-center gap-1.5 transition-colors ${
-            mobileView === 'MAP'
-              ? 'bg-surface-ink text-ink-inverse'
-              : 'text-ink-muted hover:text-ink hover:bg-surface-sunken'
-          }`}
-        >
-          <MapIcon className="w-4 h-4" aria-hidden="true" />
-          <span>{tr('Map View', 'ম্যাপ ভিউ')}</span>
+          {mobileShowMap ? (
+            <>
+              <List className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{tr('Show list', 'তালিকা দেখুন')}</span>
+            </>
+          ) : (
+            <>
+              <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{tr('Show map', 'ম্যাপ দেখুন')}</span>
+            </>
+          )}
         </button>
       </div>
 
-      {/* Desktop Split Layout / Mobile Segmented Content */}
+      {/* Desktop Side-by-Side List + Map / Mobile List-First */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div
           className={`lg:col-span-5 space-y-3 ${
-            mobileView === 'MAP' ? 'hidden lg:block' : 'block'
+            mobileShowMap ? 'hidden lg:block' : 'block'
           }`}
         >
           {filteredAgents.length === 0 ? (
             <EmptyState
-              icon={<MapPinOff className="w-6 h-6" />}
-              title={tr('No matching MFS agents nearby', 'কাছাকাছি কোনো মিলে যাওয়া এজেন্ট নেই')}
+              icon={<MapPinOff className="w-6 h-6" aria-hidden="true" />}
+              title={tr('No matching agents nearby', 'কাছাকাছি কোনো মিলে যাওয়া এজেন্ট নেই')}
               description={tr(
-                'No agents match this minimum cash-out amount or filter combination. Try lowering the payout filter or resetting.',
-                'এই সর্বনিম্ন টাকার পরিমাণ বা ফিল্টারের সাথে কোনো এজেন্ট মেলেনি। টাকার পরিমাণ কমিয়ে দেখুন অথবা ফিল্টার রিসেট করুন।'
+                'Try lowering the cash amount or resetting your filters.',
+                'টাকার পরিমাণ কমিয়ে দেখুন অথবা ফিল্টার রিসেট করুন।'
               )}
-              actionLabel={tr('Reset All Filters', 'সব ফিল্টার রিসেট করুন')}
+              actionLabel={tr('Reset filters', 'ফিল্টার রিসেট করুন')}
               onAction={handleResetFilters}
             />
           ) : (
             filteredAgents.map((agent) => (
-              <AgentCard
+              <div
                 key={agent.id}
-                agent={agent}
-                isSelected={selectedAgent?.id === agent.id}
-                onSelect={(agt) => {
-                  setSelectedAgent(agt);
+                ref={(node) => {
+                  if (node) cardRefs.current[agent.id] = node;
                 }}
-                onReserve={(agt) => {
-                  setSelectedAgent(agt);
-                  setModalAgent(agt);
-                }}
-              />
+              >
+                <AgentCard
+                  agent={agent}
+                  isSelected={effectiveSelected?.id === agent.id}
+                  isReserving={reservingAgentId === agent.id}
+                  onSelect={handleSelectAgent}
+                  onReserve={(agt) => {
+                    handleSelectAgent(agt, 'LIST');
+                    setModalAgent(agt);
+                  }}
+                />
+              </div>
             ))
           )}
         </div>
 
         <div
-          className={`lg:col-span-7 lg:sticky lg:top-20 ${
-            mobileView === 'SPLIT_LIST' ? 'hidden lg:block' : 'block'
+          className={`lg:col-span-7 lg:sticky lg:top-6 ${
+            mobileShowMap ? 'block' : 'hidden lg:block'
           }`}
         >
           <InteractiveMapCanvas
             agents={filteredAgents}
-            selectedAgent={
-              filteredAgents.some((a) => a.id === selectedAgent?.id)
-                ? selectedAgent
-                : filteredAgents[0] || null
-            }
-            onSelectAgent={(agt) => setSelectedAgent(agt)}
+            selectedAgent={effectiveSelected}
+            onSelectAgent={handleSelectAgent}
             onReserveAgent={(agt) => setModalAgent(agt)}
           />
         </div>
@@ -346,6 +407,8 @@ export default function AgentFinder() {
       <ReservationModal
         agent={modalAgent}
         isOpen={Boolean(modalAgent)}
+        defaultAmount={minPayoutAmount}
+        onReservingChange={setReservingAgentId}
         onClose={() => setModalAgent(null)}
       />
     </div>

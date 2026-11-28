@@ -32,6 +32,7 @@ export function PurposePayProvider({ children, initialLanguage = 'en' }) {
   const [activeReservation, setActiveReservation] = useState(null);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isDemoWalkthroughOpen, setIsDemoWalkthroughOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [activeReceiptModal, setActiveReceiptModal] = useState(null);
   const [sendPreFill, setSendPreFill] = useState(null);
@@ -573,6 +574,8 @@ export function PurposePayProvider({ children, initialLanguage = 'en' }) {
       unreadNotificationsCount,
       isNotificationOpen,
       setIsNotificationOpen,
+      isDemoWalkthroughOpen,
+      setIsDemoWalkthroughOpen,
       markAllNotificationsRead,
       toasts,
       addToast,
@@ -609,6 +612,7 @@ export function PurposePayProvider({ children, initialLanguage = 'en' }) {
       notifications,
       unreadNotificationsCount,
       isNotificationOpen,
+      isDemoWalkthroughOpen,
       markAllNotificationsRead,
       toasts,
       addToast,

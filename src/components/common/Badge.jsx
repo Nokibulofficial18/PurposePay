@@ -1,9 +1,7 @@
 import React from 'react';
 
 /*
- * Status pill. Variant names are kept for existing call-sites and mapped to the design's pairs:
- * emerald → "You are owed" (green), rose → "You owe" (red), neutral → "Settled up" (cream),
- * amber/demo → caution (derived), purpose → brand tint, sky → dark chip.
+ * Semantic status pill with comfortable vertical padding so Bengali diacritics never clip.
  */
 export default function Badge({
   children,
@@ -34,7 +32,7 @@ export default function Badge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-micro font-medium whitespace-nowrap ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-micro font-medium leading-snug ${
         variants[variant] || variants.neutral
       } ${className}`}
     >
@@ -43,7 +41,7 @@ export default function Badge({
           className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[variant] || dotColors.neutral}`}
         />
       )}
-      {icon && <span className="shrink-0">{icon}</span>}
+      {icon && <span className="shrink-0 inline-flex">{icon}</span>}
       <span>{children}</span>
     </span>
   );

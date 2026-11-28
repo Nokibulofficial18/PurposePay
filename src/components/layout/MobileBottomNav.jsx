@@ -3,7 +3,6 @@ import { NavLink } from 'react-router-dom';
 import { Home, MapPin, Send, HeartHandshake, FileSpreadsheet } from 'lucide-react';
 import { usePurposePay } from '../../context/PurposePayContext';
 
-/* Floating dark pill nav with the orange circular primary action (design: bottom of every frame). */
 export default function MobileBottomNav() {
   const { language, activeReservation } = usePurposePay();
 
@@ -23,7 +22,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="lg:hidden fixed bottom-4 inset-x-4 z-40 mx-auto max-w-[340px] h-16 px-2 rounded-full bg-surface-dark-2 shadow-float"
+      className="lg:hidden fixed bottom-3 inset-x-4 z-40 mx-auto max-w-[344px] h-16 px-2 rounded-full bg-surface-dark-2 shadow-float"
     >
       <ul className="h-full flex items-center justify-between">
         {items.map(({ to, label, icon: Icon, end, primary, dot }) => (
@@ -33,10 +32,10 @@ export default function MobileBottomNav() {
               end={end}
               title={label}
               className={({ isActive }) =>
-                `relative flex items-center justify-center rounded-full transition-colors focus-visible:outline-white ${
+                `press-scale relative flex items-center justify-center rounded-full focus-visible:outline-white ${
                   primary
-                    ? `w-[52px] h-[52px] bg-brand text-ink-inverse shadow-fab hover:bg-brand-hover ${
-                        isActive ? 'ring-2 ring-white/80' : ''
+                    ? `w-[52px] h-[52px] bg-brand text-ink shadow-fab hover:bg-brand-hover ${
+                        isActive ? 'ring-2 ring-white/85' : ''
                       }`
                     : isActive
                     ? 'w-12 h-12 bg-white/[0.16] text-ink-inverse'
@@ -44,7 +43,11 @@ export default function MobileBottomNav() {
                 }`
               }
             >
-              <Icon className={primary ? 'w-6 h-6' : 'w-5 h-5'} strokeWidth={primary ? 2.25 : 2} aria-hidden="true" />
+              <Icon
+                className={primary ? 'w-6 h-6' : 'w-5 h-5'}
+                strokeWidth={primary ? 2.25 : 2}
+                aria-hidden="true"
+              />
               <span className="sr-only">{label}</span>
               {dot && (
                 <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-surface-dark-2" />

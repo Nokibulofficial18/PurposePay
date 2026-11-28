@@ -9,7 +9,6 @@ import {
   Footprints,
   Compass,
 } from 'lucide-react';
-import DemoBanner from '../common/DemoBanner';
 import LiquidityBadge from './LiquidityBadge';
 import Button from '../common/Button';
 import { getLiquidityBandMeta } from '../../utils/formatters';
@@ -18,6 +17,11 @@ import { usePurposePay } from '../../context/PurposePayContext';
 const USER_SVG_X = 460;
 const USER_SVG_Y = 312;
 
+/*
+ * Signature interactive Dhaka agent map:
+ * - Selecting an agent smoothly pans the map so both user location and the selected agent pin sit comfortably in view.
+ * - Clicking a map pin notifies parent with source='MAP' while keeping keyboard focus stable on that pin.
+ */
 export default function InteractiveMapCanvas({
   agents = [],
   selectedAgent,
@@ -36,34 +40,35 @@ export default function InteractiveMapCanvas({
   const midSvgX = targetSvgX !== null ? (USER_SVG_X + targetSvgX) / 2 : 0;
   const midSvgY = targetSvgY !== null ? (USER_SVG_Y + targetSvgY) / 2 : 0;
 
+  // Gentle camera pan (clamped to ±9%) so selecting an agent smoothly brings its pin into view without exposing map edges
+  const effectiveScale = selectedAgent ? Math.max(zoom, 1.06) : zoom;
+  const rawPanX = selectedAgent ? (50 - selectedAgent.mapCoords.x) * 0.22 : 0;
+  const rawPanY = selectedAgent ? (48 - selectedAgent.mapCoords.y) * 0.22 : 0;
+  const panX = Math.max(-7, Math.min(7, rawPanX));
+  const panY = Math.max(-7, Math.min(7, rawPanY));
+
   return (
-    <div className="relative w-full h-[450px] sm:h-[540px] lg:h-[620px] rounded-card bg-surface-canvas shadow-card overflow-hidden select-none">
-      {/* Top Floating Cartographic HUD */}
+    <div className="relative w-full h-[430px] sm:h-[520px] lg:h-[600px] rounded-card bg-surface-canvas shadow-card overflow-hidden select-none">
+      {/* Top Location Pill */}
       <div className="absolute top-3.5 left-3.5 right-16 z-20 flex flex-wrap items-center gap-2 pointer-events-none">
-        <div className="pointer-events-auto">
-          <DemoBanner compact />
-        </div>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-micro font-medium bg-surface-card text-ink shadow-card">
           <Compass className="w-3.5 h-3.5 text-brand-ink shrink-0" aria-hidden="true" />
           <span>
             {tr(
-              'Dhaka · Mohakhali – Gulshan Link – Badda',
-              'ঢাকা · মহাখালী – গুলশান লিংক – বাড্ডা করিডোর'
+              'Dhaka · Mohakhali – Gulshan – Badda',
+              'ঢাকা · মহাখালী – গুলশান – বাড্ডা'
             )}
-          </span>
-          <span className="hidden sm:inline text-ink-muted font-mono text-micro">
-            {tr('23.78°N 90.41°E', '২৩.৭৮°উঃ ৯০.৪১°পূঃ')}
           </span>
         </span>
       </div>
 
-      {/* Right Map Zoom / Recenter Controls */}
+      {/* Right Zoom / Recenter Controls */}
       <div className="absolute top-3.5 right-3.5 z-20 flex flex-col gap-1.5">
         <button
           type="button"
           onClick={handleZoomIn}
           aria-label={tr('Zoom in map', 'ম্যাপ বড় করুন')}
-          className="w-11 h-11 rounded-full bg-surface-card hover:bg-surface-sunken shadow-card flex items-center justify-center text-ink transition-colors"
+          className="press-scale w-10 h-10 rounded-full bg-surface-card hover:bg-surface-sunken shadow-card flex items-center justify-center text-ink"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -71,7 +76,7 @@ export default function InteractiveMapCanvas({
           type="button"
           onClick={handleZoomOut}
           aria-label={tr('Zoom out map', 'ম্যাপ ছোট করুন')}
-          className="w-11 h-11 rounded-full bg-surface-card hover:bg-surface-sunken shadow-card flex items-center justify-center text-ink transition-colors"
+          className="press-scale w-10 h-10 rounded-full bg-surface-card hover:bg-surface-sunken shadow-card flex items-center justify-center text-ink"
         >
           <Minus className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -79,17 +84,19 @@ export default function InteractiveMapCanvas({
           type="button"
           onClick={handleReset}
           aria-label={tr('Recenter map', 'নিজের অবস্থানে ফিরুন')}
-          title={tr('Recenter on your location', 'আপনার অবস্থানে কেন্দ্র করুন')}
-          className="w-11 h-11 rounded-full bg-surface-card hover:bg-surface-sunken shadow-card flex items-center justify-center text-brand-ink transition-colors"
+          title={tr('Recenter map', 'নিজের অবস্থানে ফিরুন')}
+          className="press-scale w-10 h-10 rounded-full bg-surface-card hover:bg-surface-sunken shadow-card flex items-center justify-center text-brand-ink"
         >
           <Navigation className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Interactive Stylized Dhaka Dark Vector Canvas */}
+      {/* Smoothly Panning & Scaling Vector Canvas */}
       <div
-        className="w-full h-full transition-transform duration-300 ease-out origin-center"
-        style={{ transform: `scale(${zoom})` }}
+        className="motion-spatial w-full h-full transition-transform duration-panel ease-out origin-center"
+        style={{
+          transform: `translate(${panX}%, ${panY}%) scale(${effectiveScale})`,
+        }}
       >
         <svg
           viewBox="0 0 1000 650"
@@ -117,11 +124,10 @@ export default function InteractiveMapCanvas({
             </radialGradient>
           </defs>
 
-          {/* Land */}
           <rect width="1000" height="650" fill="#F5F1E8" />
           <rect width="1000" height="650" fill="url(#dhaka_grid)" />
 
-          {/* Urban Neighborhood Blocks */}
+          {/* Urban Blocks */}
           <g fill="#EEE8DB" stroke="#E9E2D5" strokeWidth="1">
             <rect x="65" y="75" width="185" height="125" rx="12" />
             <rect x="285" y="90" width="215" height="120" rx="12" />
@@ -142,7 +148,7 @@ export default function InteractiveMapCanvas({
             strokeWidth="1.5"
           />
 
-          {/* Secondary Neighborhood Roads (casing + white surface) */}
+          {/* Secondary Roads */}
           <g stroke="#E9E2D5" strokeWidth="8" fill="none" strokeLinecap="round">
             <path d="M 40 218 L 960 255" />
             <path d="M 140 55 L 210 610" />
@@ -158,7 +164,7 @@ export default function InteractiveMapCanvas({
             <path d="M 75 415 L 935 455" />
           </g>
 
-          {/* Major Dhaka Arterial Highways (casing + white surface + centre line) */}
+          {/* Arterial Highways */}
           <g stroke="#E9E2D5" strokeWidth="16" fill="none" strokeLinecap="round">
             <path d="M 275 0 L 240 650" />
             <path d="M 255 280 L 960 245" />
@@ -175,7 +181,7 @@ export default function InteractiveMapCanvas({
             <path d="M 760 0 L 795 650" />
           </g>
 
-          {/* Link Road Bridge Deck */}
+          {/* Link Road Bridge */}
           <line
             x1="572"
             y1="264"
@@ -183,7 +189,6 @@ export default function InteractiveMapCanvas({
             y2="259"
             stroke="#E9E2D5"
             strokeWidth="18"
-            strokeLinecap="butt"
           />
           <line
             x1="572"
@@ -192,16 +197,15 @@ export default function InteractiveMapCanvas({
             y2="259"
             stroke="#FFFFFF"
             strokeWidth="14"
-            strokeLinecap="butt"
           />
 
-          {/* Area & Landmark Typography (Bilingual!) */}
+          {/* Neighborhood Labels in Inter + Noto Sans Bengali */}
           <g
-            fill="#6B6B6B"
+            fill="#636360"
             fontSize={isBn ? '12.5' : '11.5'}
-            fontWeight="500"
-            letterSpacing={isBn ? '0.3' : '1.3'}
-            fontFamily="Poppins, Hind Siliguri, sans-serif"
+            fontWeight="600"
+            letterSpacing={isBn ? '0.2' : '1.1'}
+            fontFamily="Inter, 'Noto Sans Bengali', sans-serif"
           >
             <text x="298" y="180">
               {tr('MOHAKHALI WIRELESS', 'মহাখালী ওয়্যারলেস')}
@@ -226,7 +230,7 @@ export default function InteractiveMapCanvas({
             </text>
           </g>
 
-          {/* Concentric 250m & 500m Walking Radar Rings */}
+          {/* Walking Radius Rings */}
           <circle cx={USER_SVG_X} cy={USER_SVG_Y} r="205" fill="url(#user_radius)" />
           <circle
             cx={USER_SVG_X}
@@ -248,28 +252,10 @@ export default function InteractiveMapCanvas({
             strokeWidth="1.2"
             strokeDasharray="6 6"
           />
-          <text
-            x={USER_SVG_X + 110}
-            y={USER_SVG_Y - 6}
-            fill="#B5431F"
-            fontSize="10"
-            fontWeight="600"
-          >
-            {tr('250m', '২৫০ মি.')}
-          </text>
-          <text
-            x={USER_SVG_X + 158}
-            y={USER_SVG_Y - 118}
-            fill="#B5431F"
-            fontSize="10"
-            fontWeight="600"
-          >
-            {tr('500m WALK ZONE', '৫০০ মি. হাঁটার সীমা')}
-          </text>
 
-          {/* Dynamic Walking Path Route Line to Selected Agent */}
+          {/* Walking Route Line to Selected Agent */}
           {selectedAgent && targetSvgX !== null && (
-            <g>
+            <g fontFamily="Inter, 'Noto Sans Bengali', sans-serif">
               <line
                 x1={USER_SVG_X}
                 y1={USER_SVG_Y}
@@ -292,20 +278,20 @@ export default function InteractiveMapCanvas({
               />
               <g transform={`translate(${midSvgX}, ${midSvgY})`}>
                 <rect
-                  x="-50"
-                  y="-11"
-                  width="100"
-                  height="22"
-                  rx="11"
+                  x="-54"
+                  y="-12"
+                  width="108"
+                  height="24"
+                  rx="12"
                   fill="#FFFFFF"
                   stroke="rgba(30,30,30,0.14)"
                 />
                 <text
                   x="0"
-                  y="3.5"
+                  y="4"
                   textAnchor="middle"
                   fill="#1E1E1E"
-                  fontSize="10"
+                  fontSize="11"
                   fontWeight="600"
                 >
                   {isBn
@@ -319,23 +305,19 @@ export default function InteractiveMapCanvas({
           )}
 
           {/* User Live Pin */}
-          <g transform={`translate(${USER_SVG_X}, ${USER_SVG_Y})`}>
+          <g
+            transform={`translate(${USER_SVG_X}, ${USER_SVG_Y})`}
+            fontFamily="Inter, 'Noto Sans Bengali', sans-serif"
+          >
             <circle r="20" fill="#FE754D" fillOpacity="0.2" />
             <circle r="8.5" fill="#FE754D" stroke="#FFFFFF" strokeWidth="3" />
-            <rect
-              x="-44"
-              y="13"
-              width="88"
-              height="21"
-              rx="10.5"
-              fill="#1E1E1E"
-            />
+            <rect x="-46" y="13" width="92" height="22" rx="11" fill="#1E1E1E" />
             <text
               x="0"
-              y="27"
+              y="28"
               textAnchor="middle"
               fill="#FFFFFF"
-              fontSize="10"
+              fontSize="10.5"
               fontWeight="600"
             >
               {tr('YOU · LIVE', 'আপনি · লাইভ')}
@@ -343,7 +325,7 @@ export default function InteractiveMapCanvas({
           </g>
         </svg>
 
-        {/* Interactive HTML Overlay Markers */}
+        {/* Agent Pins */}
         {agents.map((agent) => {
           const meta = getLiquidityBandMeta(agent.liquidityBand, language);
           const active = selectedAgent?.id === agent.id;
@@ -352,30 +334,24 @@ export default function InteractiveMapCanvas({
             <button
               key={agent.id}
               type="button"
-              onClick={() => onSelectAgent?.(agent)}
+              onClick={() => onSelectAgent?.(agent, 'MAP')}
               style={{
                 left: `${agent.mapCoords.x}%`,
                 top: `${agent.mapCoords.y}%`,
               }}
+              aria-pressed={active}
               aria-label={`${tr(agent.shopName, agent.shopNameBn)} — ${meta.label}`}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 min-h-[44px] flex items-center justify-center rounded-full group focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink ${
-                active ? 'z-20 scale-110' : 'z-10 hover:scale-110'
-              } transition-transform duration-150`}
+              className={`motion-spatial absolute -translate-x-1/2 -translate-y-1/2 min-h-[44px] flex items-center justify-center rounded-full focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                active ? 'z-30 scale-110' : 'z-10 hover:scale-105'
+              } transition-transform duration-state ease-out`}
             >
               <div
-                className={`relative flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all ${
+                className={`relative flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-colors duration-fast ${
                   active
                     ? 'bg-surface-ink text-ink-inverse ring-4 ring-white shadow-raised'
-                    : `${meta.badgeClass} ring-1 ring-white shadow-card`
+                    : `${meta.badgeClass} ring-2 ring-white shadow-card`
                 } ${!agent.isOpen ? 'opacity-70' : ''}`}
               >
-                {agent.isOpen && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-full animate-ping opacity-25"
-                    style={{ backgroundColor: meta.colorHex }}
-                  />
-                )}
                 <span
                   aria-hidden="true"
                   className="relative w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white"
@@ -394,9 +370,9 @@ export default function InteractiveMapCanvas({
         })}
       </div>
 
-      {/* Bottom Legend + Selected Agent Glass Dock */}
+      {/* Bottom Legend + Selected Agent Popup */}
       <div className="absolute bottom-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-end justify-between gap-2.5 pointer-events-none">
-        <div className="pointer-events-auto px-3.5 py-2 rounded-pill bg-surface-card shadow-card flex flex-wrap items-center gap-3 text-micro">
+        <div className="pointer-events-auto px-3 py-2 rounded-pill bg-surface-card shadow-card flex flex-wrap items-center gap-3 text-micro">
           <span className="inline-flex items-center gap-1.5 text-ink font-medium">
             <span className="w-2.5 h-2.5 rounded-full bg-positive" aria-hidden="true" />
             {tr('High (>৳20k)', 'উচ্চ (>৳২০হা.)')}
@@ -412,7 +388,10 @@ export default function InteractiveMapCanvas({
         </div>
 
         {selectedAgent && (
-          <div className="pointer-events-auto w-full sm:w-auto sm:min-w-[330px] p-3.5 rounded-card bg-surface-card shadow-raised flex items-center justify-between gap-3">
+          <div
+            key={selectedAgent.id}
+            className="pointer-events-auto w-full sm:w-auto sm:min-w-[320px] p-3.5 rounded-card bg-surface-card shadow-raised flex items-center justify-between gap-3 animate-page-enter"
+          >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <p className="text-card-title text-ink truncate">
@@ -424,7 +403,7 @@ export default function InteractiveMapCanvas({
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <LiquidityBadge band={selectedAgent.liquidityBand} showRange={false} size="sm" />
-                <span className="text-micro text-ink font-medium inline-flex items-center gap-1 num-tabular">
+                <span className="text-micro text-ink font-semibold inline-flex items-center gap-1 num-tabular">
                   <Footprints className="w-3 h-3 text-brand-ink" aria-hidden="true" />
                   {isBn
                     ? `${bnNum(selectedAgent.distanceMeters)} মি.`
@@ -438,7 +417,7 @@ export default function InteractiveMapCanvas({
             </div>
             <Button
               variant="primary"
-              size="md"
+              size="sm"
               className="shrink-0"
               disabled={!selectedAgent.isOpen}
               rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}

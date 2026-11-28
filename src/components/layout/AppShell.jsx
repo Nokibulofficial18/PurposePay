@@ -4,8 +4,8 @@ import DesktopSidebar from './DesktopSidebar';
 import TopHeader from './TopHeader';
 import MobileBottomNav from './MobileBottomNav';
 import NotificationDrawer from './NotificationDrawer';
+import DemoWalkthroughModal from './DemoWalkthroughModal';
 import ToastViewport from '../common/Toast';
-import DemoBanner from '../common/DemoBanner';
 import ReceiptModal from '../wallet/ReceiptModal';
 import { usePurposePay } from '../../context/PurposePayContext';
 
@@ -23,35 +23,36 @@ export default function AppShell() {
     }
   }, [language]);
 
+  const isHome = pathname === '/';
+
   return (
     <div className="min-h-screen bg-surface-canvas text-ink">
       <DesktopSidebar />
 
-      <div className="lg:pl-[288px]">
+      <div className="lg:pl-[280px]">
         <div className="relative min-h-screen flex flex-col">
-          {/* Orange gradient header band with the cream sheet's rounded top edge (design: Home / Groups frames) */}
+          {/* Shallower warm orange header band with cream sheet transition */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[340px] sm:h-[360px] bg-brand-header"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[196px] sm:h-[212px] bg-brand-header"
           >
-            <div className="absolute inset-x-0 bottom-0 h-8 bg-surface-canvas rounded-t-sheet" />
+            <div className="absolute inset-x-0 bottom-0 h-7 bg-surface-canvas rounded-t-sheet" />
           </div>
 
           <TopHeader />
 
-          {/* Mobile Demo Strip */}
-          <div className="sm:hidden px-4 pt-1 relative z-10">
-            <DemoBanner compact className="w-full justify-center" />
-          </div>
-
-          <main className="relative z-10 flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-32 lg:pb-12">
-            <Outlet />
+          <main className="relative z-10 flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 pb-28 lg:pb-12">
+            {/* Home reveals balance and primary actions immediately; other routes enter with a short 8px rise */}
+            <div key={pathname} className={isHome ? '' : 'animate-page-enter'}>
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>
 
       <MobileBottomNav />
       <NotificationDrawer />
+      <DemoWalkthroughModal />
       <ToastViewport />
 
       <ReceiptModal
