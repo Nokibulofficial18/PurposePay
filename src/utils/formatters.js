@@ -100,9 +100,9 @@ export function getLiquidityBandMeta(band, lang = 'en') {
         maxGuaranteed: 50000,
         minCovered: 20001,
         maxReservable: 25000,
-        colorHex: '#22C55E',
-        badgeClass: 'bg-liquidity-high/15 text-liquidity-high border-liquidity-high/30',
-        dotClass: 'bg-liquidity-high',
+        colorHex: '#027B26',
+        badgeClass: 'bg-positive-soft text-positive',
+        dotClass: 'bg-positive',
       };
     case 'MEDIUM':
       return {
@@ -113,9 +113,9 @@ export function getLiquidityBandMeta(band, lang = 'en') {
         maxGuaranteed: 20000,
         minCovered: 5000,
         maxReservable: 20000,
-        colorHex: '#F59E0B',
-        badgeClass: 'bg-liquidity-medium/15 text-liquidity-medium border-liquidity-medium/30',
-        dotClass: 'bg-liquidity-medium',
+        colorHex: '#8A5300',
+        badgeClass: 'bg-caution-soft text-caution',
+        dotClass: 'bg-caution',
       };
     case 'LOW':
     default:
@@ -127,9 +127,9 @@ export function getLiquidityBandMeta(band, lang = 'en') {
         maxGuaranteed: 4500,
         minCovered: 500,
         maxReservable: 4500,
-        colorHex: '#EF4444',
-        badgeClass: 'bg-liquidity-low/15 text-liquidity-low border-liquidity-low/30',
-        dotClass: 'bg-liquidity-low',
+        colorHex: '#B51B37',
+        badgeClass: 'bg-negative-soft text-negative',
+        dotClass: 'bg-negative',
       };
   }
 }

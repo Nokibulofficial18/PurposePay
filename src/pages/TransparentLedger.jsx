@@ -40,12 +40,12 @@ const DAY_BN_MAP = {
 function LedgerChartTooltip({ active, payload, label, fmtBDT }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="p-3.5 rounded-2xl bg-[#0F1628]/95 backdrop-blur-md border border-white/15 shadow-2xl text-xs space-y-1.5">
-      <p className="font-bold text-ink-primary border-b border-white/[0.08] pb-1">{label}</p>
+    <div className="p-3.5 rounded-row bg-surface-card shadow-raised text-caption space-y-1.5">
+      <p className="font-semibold text-ink border-b border-line pb-1">{label}</p>
       {payload.map((p) => (
         <div key={p.dataKey} className="flex items-center justify-between gap-4 num-tabular">
           <span className="text-ink-muted">{p.name}:</span>
-          <span className="font-bold text-ink-primary">{fmtBDT(p.value)}</span>
+          <span className="font-semibold text-ink">{fmtBDT(p.value)}</span>
         </div>
       ))}
     </div>
@@ -131,17 +131,17 @@ export default function TransparentLedger() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
+            <h1 className="text-title-lg text-ink">
               {tr('Public Append-Only Campaign Ledger', 'উন্মুক্ত অপরিবর্তনীয় ক্যাম্পেইন লেজার')}
             </h1>
             <Badge variant="purpose">
               {tr(flagshipCampaign.title, flagshipCampaign.titleBn)}
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-ink-muted mt-1">
+          <p className="text-body text-ink/80 mt-1">
             {tr(
               'Real-time public audit trail — every donation in and every reason-documented withdrawal out.',
               'রিয়েল-টাইম পাবলিক অডিট ট্রেইল — প্রতিটি অনুদান জমা এবং সুনির্দিষ্ট কারণসহ প্রতিটি অর্থ উত্তোলনের প্রকাশ্য হিসাব।'
@@ -152,20 +152,20 @@ export default function TransparentLedger() {
       </div>
 
       {/* 4 Public Audit Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Card className="space-y-1.5 border-liquidity-high/20">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-ink-muted">
+      <section className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+        <Card tone="dark" className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-body text-white/80">
               {tr('Total Verified Inflow', 'মোট যাচাইকৃত অনুদান জমা')}
             </span>
-            <span className="w-7 h-7 rounded-lg bg-liquidity-high/15 flex items-center justify-center text-liquidity-high">
-              <ArrowDownLeft className="w-4 h-4" />
+            <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-ink-inverse shrink-0">
+              <ArrowDownLeft className="w-5 h-5" aria-hidden="true" />
             </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-liquidity-high num-tabular">
+          <p className="text-display text-ink-inverse num-tabular">
             {fmtBDT(auditTotals.inflow)}
           </p>
-          <p className="text-[11px] text-ink-subtle num-tabular">
+          <p className="text-caption text-white/70 num-tabular">
             {tr(
               `${donationCount} ledger records · ${flagshipCampaign.donorsCount} donors`,
               `${bnNum(donationCount)}টি লেজার এন্ট্রি · ${bnNum(flagshipCampaign.donorsCount)} জন দাতা`
@@ -173,19 +173,19 @@ export default function TransparentLedger() {
           </p>
         </Card>
 
-        <Card className="space-y-1.5 border-sky-electric/20">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-ink-muted">
+        <Card tone="dark" className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-body text-white/80">
               {tr('Total Documented Outflow', 'মোট প্রমাণসহ ব্যয় ও উত্তোলন')}
             </span>
-            <span className="w-7 h-7 rounded-lg bg-sky-electric/15 flex items-center justify-center text-sky-electric">
-              <ArrowUpRight className="w-4 h-4" />
+            <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-ink-inverse shrink-0">
+              <ArrowUpRight className="w-5 h-5" aria-hidden="true" />
             </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-sky-electric num-tabular">
+          <p className="text-display text-ink-inverse num-tabular">
             {fmtBDT(auditTotals.outflow)}
           </p>
-          <p className="text-[11px] text-ink-subtle">
+          <p className="text-caption text-white/70">
             {tr(
               'Hospital & diagnostic disbursements',
               'হাসপাতাল ও ডায়াগনস্টিক বিল পরিশোধ'
@@ -193,19 +193,19 @@ export default function TransparentLedger() {
           </p>
         </Card>
 
-        <Card className="space-y-1.5 border-purpose/40 shadow-purpose-glow">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-purpose-light">
+        <Card className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-body font-medium text-brand-ink">
               {tr('Current Held Purpose Balance', 'বর্তমান জমা পারপাস ব্যালেন্স')}
             </span>
-            <span className="w-7 h-7 rounded-lg bg-purpose/20 flex items-center justify-center text-purpose-light">
-              <Lock className="w-4 h-4" />
+            <span className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
             </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-white num-tabular">
+          <p className="text-display text-ink num-tabular">
             {fmtBDT(auditTotals.heldBalance)}
           </p>
-          <p className="text-[11px] text-ink-muted num-tabular">
+          <p className="text-caption text-ink-muted num-tabular">
             {tr(
               `Inflow (${fmtBDT(auditTotals.inflow)}) − Outflow (${fmtBDT(auditTotals.outflow)})`,
               `জমা (${fmtBDT(auditTotals.inflow)}) − ব্যয় (${fmtBDT(auditTotals.outflow)})`
@@ -214,18 +214,18 @@ export default function TransparentLedger() {
         </Card>
 
         <Card className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-ink-muted">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-body text-ink-muted">
               {tr('Reason-Documented Withdrawals', 'কারণসহ নথিভুক্ত উত্তোলন')}
             </span>
-            <span className="w-7 h-7 rounded-lg bg-liquidity-high/15 flex items-center justify-center text-liquidity-high">
-              <ShieldCheck className="w-4 h-4" />
+            <span className="w-10 h-10 rounded-full bg-positive-soft flex items-center justify-center text-positive shrink-0">
+              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-ink-primary num-tabular">
+          <p className="text-display text-ink num-tabular">
             {bnNum(100)}%
           </p>
-          <p className="text-[11px] text-liquidity-high font-semibold">
+          <p className="text-caption text-positive font-medium">
             {tr(
               '2-of-3 Guardians + Proof Voucher Required',
               '২/৩ অভিভাবক + প্রমাণ ভাউচার বাধ্যতামূলক'
@@ -238,26 +238,26 @@ export default function TransparentLedger() {
       <Card>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-base font-bold text-ink-primary">
+            <h2 className="text-title text-ink">
               {tr(
                 'Donations In vs. Verified Disbursements Out',
                 'অনুদান জমা বনাম যাচাইকৃত অর্থ ব্যয়ের তুলনা'
               )}
             </h2>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <p className="text-caption text-ink-muted mt-0.5">
               {tr(
                 'Live visualization synced with every transfer and organizer withdrawal',
                 'প্রতিটি অনুদান ও সংগঠকের উত্তোলনের সাথে তাৎক্ষণিকভাবে সমন্বিত গ্রাফ'
               )}
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-caption">
             <span className="inline-flex items-center gap-1.5 text-ink-muted">
-              <span className="w-2.5 h-2.5 rounded-sm bg-liquidity-high" />
+              <span className="w-2.5 h-2.5 rounded-full bg-brand" aria-hidden="true" />
               {tr('Donations In', 'অনুদান জমা')}
             </span>
             <span className="inline-flex items-center gap-1.5 text-ink-muted">
-              <span className="w-2.5 h-2.5 rounded-sm bg-sky-electric" />
+              <span className="w-2.5 h-2.5 rounded-full bg-ink" aria-hidden="true" />
               {tr('Disbursements Out', 'যাচাইকৃত ব্যয়')}
             </span>
           </div>
@@ -266,51 +266,41 @@ export default function TransparentLedger() {
         <div className="h-52 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartSeries} barGap={6}>
-              <defs>
-                <linearGradient id="inflowGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#22C55E" stopOpacity={0.95} />
-                  <stop offset="100%" stopColor="#15803D" stopOpacity={0.45} />
-                </linearGradient>
-                <linearGradient id="outflowGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.95} />
-                  <stop offset="100%" stopColor="#0369A1" stopOpacity={0.45} />
-                </linearGradient>
-              </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="rgba(255,255,255,0.06)"
+                stroke="rgba(30,30,30,0.08)"
               />
               <XAxis
                 dataKey="displayDay"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: '#94A3B8', fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: '#6B6B6B', fontSize: 11, fontWeight: 500 }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
                 width={52}
-                tick={{ fill: '#94A3B8', fontSize: 11 }}
+                tick={{ fill: '#6B6B6B', fontSize: 11 }}
                 tickFormatter={(v) =>
                   isBn ? `৳${bnNum(Math.round(v / 1000))}হা.` : `৳${Math.round(v / 1000)}k`
                 }
               />
               <Tooltip
                 content={<LedgerChartTooltip fmtBDT={fmtBDT} />}
-                cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                cursor={{ fill: 'rgba(30,30,30,0.04)' }}
               />
               <Bar
                 dataKey="donationsIn"
                 name={tr('Donations In', 'অনুদান জমা')}
-                fill="url(#inflowGrad)"
+                fill="#FE754D"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={26}
               />
               <Bar
                 dataKey="withdrawalsOut"
                 name={tr('Withdrawals Out', 'অর্থ উত্তোলন')}
-                fill="url(#outflowGrad)"
+                fill="#1E1E1E"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={26}
               />
@@ -320,7 +310,7 @@ export default function TransparentLedger() {
       </Card>
 
       {/* Filter & Search Toolbar */}
-      <div className="p-4 rounded-2xl surface-elevated flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <Card padding="p-4" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
             {
@@ -349,10 +339,11 @@ export default function TransparentLedger() {
               key={tab.id}
               type="button"
               onClick={() => setFilterTab(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors num-tabular ${
+              aria-pressed={filterTab === tab.id}
+              className={`min-h-[44px] px-4 rounded-full text-caption font-medium border transition-colors num-tabular ${
                 filterTab === tab.id
-                  ? 'bg-purpose text-white border-purpose-light shadow-purpose-glow'
-                  : 'bg-canvas text-ink-muted hover:text-ink-primary border-white/10'
+                  ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                  : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
               }`}
             >
               {tab.label}
@@ -361,8 +352,11 @@ export default function TransparentLedger() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative min-w-[240px]">
-            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
             <input
               type="text"
               value={searchQuery}
@@ -372,23 +366,24 @@ export default function TransparentLedger() {
                 'কারণ, লেনদেন আইডি বা দাতার নাম খুঁজুন...'
               )}
               aria-label={tr('Search ledger entries', 'লেজার এন্ট্রি খুঁজুন')}
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-canvas border border-white/10 focus:border-purpose focus:outline-none text-xs text-ink-primary"
+              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
             />
           </div>
 
           <Button
             variant="sky"
-            size="sm"
-            leftIcon={<PlusCircle className="w-3.5 h-3.5" />}
+            size="md"
+            leftIcon={<PlusCircle className="w-4 h-4" aria-hidden="true" />}
             onClick={() => setWithdrawalOpen(true)}
+            className="whitespace-nowrap shrink-0"
           >
             {tr('Simulate Withdrawal', 'উত্তোলন সিমুলেট')}
           </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Desktop Institutional Audit Table Header */}
-      <div className="hidden lg:grid lg:grid-cols-12 px-5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-subtle">
+      <div className="hidden lg:grid lg:grid-cols-12 px-5 text-caption font-medium text-ink-muted">
         <div className="col-span-3">{tr('Entry Type & TXN Hash', 'এন্ট্রির ধরন ও হ্যাশ আইডি')}</div>
         <div className="col-span-3">{tr('Actor & Settlement Channel', 'দাতা/সংগঠক ও মাধ্যম')}</div>
         <div className="col-span-4">
@@ -401,7 +396,7 @@ export default function TransparentLedger() {
       <div className="space-y-3">
         {visibleEntries.length === 0 ? (
           <EmptyState
-            icon={<FileSpreadsheet className="w-6 h-6" />}
+            icon={<FileSpreadsheet className="w-6 h-6" aria-hidden="true" />}
             title={tr('No matching ledger entries', 'কোনো মিলে যাওয়া লেজার এন্ট্রি পাওয়া যায়নি')}
             description={tr(
               'No public audit records match your current filter or search term.',
@@ -436,79 +431,79 @@ export default function TransparentLedger() {
       >
         {proofModalEntry && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-canvas border border-white/10 space-y-2.5 text-xs">
+            <div className="p-4 rounded-row bg-surface-canvas space-y-2.5 text-caption">
               <div className="flex items-center justify-between">
                 <Badge variant={proofModalEntry.type === 'DONATION' ? 'emerald' : 'sky'}>
                   {proofModalEntry.type === 'DONATION'
                     ? tr('DONATION', 'অনুদান জমা')
                     : tr('WITHDRAWAL', 'অর্থ উত্তোলন')}
                 </Badge>
-                <span className="font-mono font-bold text-purpose-light num-tabular">
+                <span className="font-mono font-semibold text-brand-ink num-tabular">
                   {proofModalEntry.proofCode}
                 </span>
               </div>
 
-              <p className="text-2xl font-extrabold text-white num-tabular pt-1">
+              <p className="text-display text-ink num-tabular pt-1">
                 {proofModalEntry.type === 'DONATION' ? '+' : '-'}
                 {fmtBDT(proofModalEntry.amount)}
               </p>
 
-              <div className="h-px bg-white/[0.07]" />
+              <div className="h-px bg-line" />
 
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Ledger TXN ID', 'লেজার লেনদেন আইডি')}</span>
-                <span className="font-mono text-ink-primary num-tabular">
+                <span className="font-mono text-ink num-tabular">
                   {proofModalEntry.txnId}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Timestamp', 'সময়কাল')}</span>
-                <span className="text-ink-primary num-tabular">
+                <span className="text-ink num-tabular">
                   {tr(proofModalEntry.timestamp, proofModalEntry.timestampBn)}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Actor', 'সংশ্লিষ্ট ব্যক্তি')}</span>
-                <span className="font-bold text-ink-primary">
+                <span className="font-semibold text-ink">
                   {tr(proofModalEntry.actorName, proofModalEntry.actorNameBn)}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Settlement Method', 'নিষ্পত্তির মাধ্যম')}</span>
-                <span className="text-ink-primary text-right">
+                <span className="text-ink text-right">
                   {tr(proofModalEntry.method, proofModalEntry.methodBn)}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Document Type', 'নথির ধরন')}</span>
-                <span className="text-ink-primary text-right">
+                <span className="text-ink text-right">
                   {tr(proofModalEntry.proofTitle, proofModalEntry.proofTitleBn)}
                 </span>
               </div>
               {proofModalEntry.guardianBadge && (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <span className="text-ink-muted">
                     {tr('Governance Sign-Off', 'গভর্ন্যান্স অনুমোদন')}
                   </span>
-                  <span className="font-bold text-liquidity-high">
+                  <span className="font-semibold text-positive text-right">
                     {tr(proofModalEntry.guardianBadge, proofModalEntry.guardianBadgeBn)}
                   </span>
                 </div>
               )}
 
-              <div className="h-px bg-white/[0.07]" />
+              <div className="h-px bg-line" />
               <div>
                 <span className="text-ink-muted block mb-1">
                   {tr('Stated Public Reason / Note', 'প্রকাশ্য কারণ / মন্তব্য')}
                 </span>
-                <p className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05] text-ink-primary">
+                <p className="p-2.5 rounded-btn bg-surface-card text-ink">
                   {tr(proofModalEntry.reason, proofModalEntry.reasonBn)}
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-liquidity-high/10 border border-liquidity-high/25 flex items-center gap-2 text-xs text-liquidity-high">
-              <FileCheck2 className="w-4 h-4 shrink-0" />
+            <div className="px-3.5 py-2.5 rounded-pill bg-positive-soft flex items-center gap-2 text-caption text-positive">
+              <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
                 {tr(
                   'Append-only entry verified — cannot be silently edited or deleted by organizer.',

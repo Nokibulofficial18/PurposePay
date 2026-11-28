@@ -77,13 +77,13 @@ export default function AgentFinder() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
+          <h1 className="text-title-lg text-ink">
             {tr(
               'Liquidity-Aware Cash-Out Agent Finder',
               'ক্যাশ-তারল্য ভিত্তিক নিকটস্থ এজেন্ট অনুসন্ধান'
             )}
           </h1>
-          <p className="text-xs sm:text-sm text-ink-muted mt-1">
+          <p className="text-body text-ink/80 mt-1">
             {tr(
               'Verify physical cash availability before walking over and lock a 15-minute cash reservation.',
               'দোকানে হেঁটে যাওয়ার আগেই নগদ ক্যাশ থাকার নিশ্চয়তা দেখুন এবং ১৫ মিনিটের জন্য ক্যাশ রিজার্ভ করুন।'
@@ -98,31 +98,31 @@ export default function AgentFinder() {
       </div>
 
       {/* Privacy & Agent Safety Banner */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-[#111C30] to-[#171D2E] border border-sky-electric/25 flex items-start gap-3">
-        <div className="w-9 h-9 rounded-xl bg-sky-electric/15 border border-sky-electric/30 flex items-center justify-center text-sky-electric shrink-0 mt-0.5">
-          <ShieldCheck className="w-5 h-5" />
+      <div className="p-4 rounded-card bg-surface-card shadow-card flex items-start gap-3">
+        <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">
+          <ShieldCheck className="w-5 h-5" aria-hidden="true" />
         </div>
-        <div className="text-xs leading-relaxed">
-          <p className="font-bold text-ink-primary">
+        <div className="text-caption">
+          <p className="text-card-title text-ink">
             {tr(
               'Why PurposePay Shows Safe Liquidity Bands — Never Exact Drawer Figures',
               'কেন পারপাস-পে ক্যাশ ড্রয়ারের সঠিক টাকার বদলে নিরাপদ তারল্য ব্যান্ড দেখায়'
             )}
           </p>
-          <p className="text-ink-muted mt-0.5">
+          <p className="text-ink-muted mt-1">
             {isBn ? (
               <>
                 দোকানে ঠিক কত টাকা ক্যাশ আছে তা প্রকাশ করলে এমএফএস এজেন্টরা ছিনতাই বা ডাকাতির ঝুঁকিতে পড়তে পারেন। তাই নিরাপদ ব্যান্ড (
-                <span className="text-liquidity-high font-semibold">উচ্চ &gt;৳২০ হাজার</span>,{' '}
-                <span className="text-liquidity-medium font-semibold">মাঝারি ৳৫–২০ হাজার</span>,{' '}
-                <span className="text-liquidity-low font-semibold">স্বল্প &lt;৳৫ হাজার</span>) দেখিয়ে এজেন্টের নিরাপত্তা ও আপনার সফল ক্যাশ-আউট উভয়ই নিশ্চিত করা হয়।
+                <span className="text-positive font-semibold">উচ্চ &gt;৳২০ হাজার</span>,{' '}
+                <span className="text-caution font-semibold">মাঝারি ৳৫–২০ হাজার</span>,{' '}
+                <span className="text-negative font-semibold">স্বল্প &lt;৳৫ হাজার</span>) দেখিয়ে এজেন্টের নিরাপত্তা ও আপনার সফল ক্যাশ-আউট উভয়ই নিশ্চিত করা হয়।
               </>
             ) : (
               <>
                 Displaying exact cash holdings exposes neighborhood MFS shopkeepers to robbery risk. Safe bands (
-                <span className="text-liquidity-high font-semibold">High &gt;৳20k</span>,{' '}
-                <span className="text-liquidity-medium font-semibold">Medium ৳5k–20k</span>,{' '}
-                <span className="text-liquidity-low font-semibold">Low &lt;৳5k</span>) protect agent safety while guaranteeing your withdrawal won’t fail.
+                <span className="text-positive font-semibold">High &gt;৳20k</span>,{' '}
+                <span className="text-caution font-semibold">Medium ৳5k–20k</span>,{' '}
+                <span className="text-negative font-semibold">Low &lt;৳5k</span>) protect agent safety while guaranteeing your withdrawal won’t fail.
               </>
             )}
           </p>
@@ -133,11 +133,11 @@ export default function AgentFinder() {
       <ActiveReservationBanner />
 
       {/* Filter & Smart Amount Controls */}
-      <div className="p-4 rounded-2xl surface-elevated space-y-3.5">
+      <div className="p-4 rounded-card bg-surface-card shadow-card space-y-3.5">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           {/* Search Input */}
           <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchQuery}
@@ -147,13 +147,13 @@ export default function AgentFinder() {
                 'মহাখালী, বাড্ডা, নিকেতন বা দোকানের নাম খুঁজুন...'
               )}
               aria-label={tr('Search by area or shop name', 'এলাকা বা দোকানের নাম দিয়ে খুঁজুন')}
-              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-canvas border border-white/10 focus:border-sky-electric focus:outline-none text-xs sm:text-sm text-ink-primary"
+              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
             />
           </div>
 
           {/* Smart Payout Filter */}
           <div className="md:col-span-4 relative">
-            <Banknote className="w-4 h-4 text-sky-electric absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Banknote className="w-4 h-4 text-brand-ink absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="number"
               min="0"
@@ -165,23 +165,23 @@ export default function AgentFinder() {
                 'কমপক্ষে কত টাকা তুলবেন ৳ (যেমন ১০০০০)'
               )}
               aria-label={tr('Can pay me at least amount in BDT', 'সর্বনিম্ন ক্যাশ-আউট পরিমাণ')}
-              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-canvas border border-sky-electric/30 focus:border-sky-electric focus:outline-none text-xs sm:text-sm font-semibold text-ink-primary num-tabular"
+              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-medium text-ink placeholder:text-ink-muted placeholder:font-normal num-tabular"
             />
           </div>
 
           {/* Sort Dropdown */}
           <div className="md:col-span-3 relative">
-            <SlidersHorizontal className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <SlidersHorizontal className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label={tr('Sort agents', 'এজেন্ট সাজান')}
-              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-canvas border border-white/10 focus:border-purpose focus:outline-none text-xs sm:text-sm font-semibold text-ink-primary"
+              className="w-full min-h-[44px] pl-10 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-medium text-ink"
             >
-              <option value="DISTANCE" className="bg-sidebar">
+              <option value="DISTANCE" className="bg-surface-card text-ink">
                 {tr('Sort: Nearest Distance', 'ক্রম: সবচেয়ে কাছে')}
               </option>
-              <option value="LIQUIDITY" className="bg-sidebar">
+              <option value="LIQUIDITY" className="bg-surface-card text-ink">
                 {tr('Sort: Highest Liquidity', 'ক্রম: সর্বোচ্চ ক্যাশ তারল্য')}
               </option>
             </select>
@@ -194,10 +194,11 @@ export default function AgentFinder() {
             <button
               type="button"
               onClick={() => setOpenOnly((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              aria-pressed={openOnly}
+              className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border transition-colors ${
                 openOnly
-                  ? 'bg-liquidity-high/15 text-liquidity-high border-liquidity-high/40'
-                  : 'bg-canvas text-ink-muted hover:text-ink-primary border-white/10'
+                  ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                  : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
               }`}
             >
               {openOnly ? tr('✓ Open Now', '✓ এখন খোলা') : tr('Open Now', 'এখন খোলা')}
@@ -206,10 +207,11 @@ export default function AgentFinder() {
             <button
               type="button"
               onClick={() => setVerifiedOnly((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              aria-pressed={verifiedOnly}
+              className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border transition-colors ${
                 verifiedOnly
-                  ? 'bg-purpose/15 text-purpose-light border-purpose/40'
-                  : 'bg-canvas text-ink-muted hover:text-ink-primary border-white/10'
+                  ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                  : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
               }`}
             >
               {verifiedOnly
@@ -224,10 +226,11 @@ export default function AgentFinder() {
                 onClick={() =>
                   setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))
                 }
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border num-tabular transition-colors ${
+                aria-pressed={Number(minPayoutAmount) === amt}
+                className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border num-tabular transition-colors ${
                   Number(minPayoutAmount) === amt
-                    ? 'bg-sky-electric/20 text-sky-electric border-sky-electric/45'
-                    : 'bg-canvas text-ink-muted hover:text-ink-primary border-white/10'
+                    ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                    : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
                 }`}
               >
                 ≥ {fmtBDT(amt)}
@@ -235,15 +238,15 @@ export default function AgentFinder() {
             ))}
           </div>
 
-          <span className="text-xs text-ink-muted num-tabular">
+          <span className="text-caption text-ink-muted num-tabular">
             {isBn ? (
               <>
                 মোট {bnNum(agents.length)}টির মধ্যে{' '}
-                <strong className="text-ink-primary">{bnNum(filteredAgents.length)}টি</strong> নিকটস্থ এজেন্ট দেখাচ্ছে
+                <strong className="font-semibold text-ink">{bnNum(filteredAgents.length)}টি</strong> নিকটস্থ এজেন্ট দেখাচ্ছে
               </>
             ) : (
               <>
-                Showing <strong className="text-ink-primary">{filteredAgents.length}</strong> of{' '}
+                Showing <strong className="font-semibold text-ink">{filteredAgents.length}</strong> of{' '}
                 {agents.length} nearby agents
               </>
             )}
@@ -252,17 +255,18 @@ export default function AgentFinder() {
       </div>
 
       {/* Mobile Segmented Toggle: Map View | List View */}
-      <div className="lg:hidden grid grid-cols-2 p-1 rounded-2xl bg-card border border-white/10">
+      <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-full bg-surface-card shadow-card">
         <button
           type="button"
           onClick={() => setMobileView('SPLIT_LIST')}
-          className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+          aria-pressed={mobileView === 'SPLIT_LIST'}
+          className={`min-h-[44px] rounded-full text-caption font-medium flex items-center justify-center gap-1.5 transition-colors ${
             mobileView === 'SPLIT_LIST'
-              ? 'bg-purpose text-white shadow-purpose-glow'
-              : 'text-ink-muted hover:text-ink-primary'
+              ? 'bg-surface-ink text-ink-inverse'
+              : 'text-ink-muted hover:text-ink hover:bg-surface-sunken'
           }`}
         >
-          <List className="w-4 h-4" />
+          <List className="w-4 h-4" aria-hidden="true" />
           <span>
             {tr(
               `List View (${filteredAgents.length})`,
@@ -273,13 +277,14 @@ export default function AgentFinder() {
         <button
           type="button"
           onClick={() => setMobileView('MAP')}
-          className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+          aria-pressed={mobileView === 'MAP'}
+          className={`min-h-[44px] rounded-full text-caption font-medium flex items-center justify-center gap-1.5 transition-colors ${
             mobileView === 'MAP'
-              ? 'bg-sky-electric text-canvas shadow-sky-glow'
-              : 'text-ink-muted hover:text-ink-primary'
+              ? 'bg-surface-ink text-ink-inverse'
+              : 'text-ink-muted hover:text-ink hover:bg-surface-sunken'
           }`}
         >
-          <MapIcon className="w-4 h-4" />
+          <MapIcon className="w-4 h-4" aria-hidden="true" />
           <span>{tr('Map View', 'ম্যাপ ভিউ')}</span>
         </button>
       </div>

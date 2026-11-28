@@ -100,12 +100,12 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
       )}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 rounded-2xl bg-canvas/80 border border-purpose/30 flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs text-ink-muted">
+        <div className="p-4 rounded-card bg-surface-card shadow-raised flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-caption text-ink">
               {tr('Available Held Purpose Balance', 'ভল্টে বর্তমান জমা ব্যালেন্স')}
             </p>
-            <p className="text-xl font-extrabold text-sky-electric num-tabular mt-0.5">
+            <p className="text-display text-positive num-tabular mt-0.5">
               {fmtBDT(campaign.heldBalance)}
             </p>
           </div>
@@ -113,11 +113,11 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="wd-amount" className="block text-xs font-bold text-ink-primary mb-1.5">
+          <label htmlFor="wd-amount" className="block text-caption font-medium text-ink mb-1.5">
             {tr('Disbursement Amount (BDT)', 'উত্তোলনের পরিমাণ (টাকা)')}
           </label>
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-purpose-light">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-body font-semibold text-ink-muted">
               ৳
             </span>
             <input
@@ -130,10 +130,10 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
                 setAmount(e.target.value);
                 setError('');
               }}
-              className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-purpose focus:outline-none text-base font-bold text-ink-primary num-tabular"
+              className="w-full min-h-[44px] pl-9 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-semibold text-ink placeholder:text-ink-muted num-tabular"
             />
           </div>
-          <div className="flex gap-2 mt-2">
+          <div className="flex flex-wrap gap-2 mt-2">
             {[3000, 5000, 10000].map((preset) => (
               <button
                 key={preset}
@@ -142,7 +142,7 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
                   setAmount(String(preset));
                   setError('');
                 }}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-ink-muted hover:text-ink-primary border border-white/10 num-tabular"
+                className="min-h-[44px] px-3.5 rounded-full text-caption font-medium bg-surface-card hover:bg-surface-sunken text-ink border border-line-strong num-tabular transition-colors"
               >
                 {fmtBDT(preset)}
               </button>
@@ -151,17 +151,17 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="wd-method" className="block text-xs font-bold text-ink-primary mb-1.5">
+          <label htmlFor="wd-method" className="block text-caption font-medium text-ink mb-1.5">
             {tr('Disbursement Channel', 'অর্থ প্রদানের মাধ্যম')}
           </label>
           <select
             id="wd-method"
             value={methodIdx}
             onChange={(e) => setMethodIdx(Number(e.target.value))}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-purpose focus:outline-none text-xs sm:text-sm font-medium text-ink-primary"
+            className="w-full min-h-[44px] px-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink"
           >
             {PAYOUT_METHODS.map((m, idx) => (
-              <option key={m.en} value={idx} className="bg-sidebar">
+              <option key={m.en} value={idx} className="bg-surface-card text-ink">
                 {isBn ? m.bn : m.en}
               </option>
             ))}
@@ -169,7 +169,7 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="wd-reason" className="block text-xs font-bold text-ink-primary mb-1.5">
+          <label htmlFor="wd-reason" className="block text-caption font-medium text-ink mb-1.5">
             {tr(
               'Mandatory Public Withdrawal Reason',
               'উত্তোলনের বাধ্যতামূলক প্রকাশ্য কারণ'
@@ -183,13 +183,13 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
               setReason(e.target.value);
               setError('');
             }}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-purpose focus:outline-none text-xs text-ink-primary leading-relaxed"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted leading-relaxed"
             placeholder={tr(
               'Describe exact medical/campaign expense...',
               'সুনির্দিষ্ট চিকিৎসা বা ক্যাম্পেইন খরচের বিবরণ লিখুন...'
             )}
           />
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-2">
             {DEMO_REASONS.map((preset, idx) => {
               const labelText = isBn ? preset.bn : preset.en;
               return (
@@ -197,7 +197,7 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
                   key={idx}
                   type="button"
                   onClick={() => setReason(labelText)}
-                  className="text-[11px] px-2 py-1 rounded-lg bg-purpose/10 hover:bg-purpose/20 text-purpose-light border border-purpose/25 truncate max-w-full"
+                  className="min-h-[44px] text-caption font-medium px-3.5 rounded-full bg-brand-soft hover:brightness-95 text-brand-ink truncate max-w-full transition"
                 >
                   {tr(`Preset ${idx + 1}`, `নমুনা ${bnNum(idx + 1)}`)}: {labelText.slice(0, 34)}…
                 </button>
@@ -206,9 +206,9 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-liquidity-high/[0.08] border border-liquidity-high/25 space-y-1.5 text-xs">
-          <div className="flex items-center gap-2 font-bold text-liquidity-high">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
+        <div className="px-3.5 py-3 rounded-pill bg-positive-soft space-y-1.5 text-caption">
+          <div className="flex items-center gap-2 font-semibold text-positive">
+            <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {tr(
                 'Guardian Co-Approval Simulated (2 of 3 Signed)',
@@ -216,8 +216,8 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
               )}
             </span>
           </div>
-          <p className="text-ink-muted flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-purpose-light shrink-0" />
+          <p className="text-ink flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-positive shrink-0" aria-hidden="true" />
             <span>
               {tr(
                 'Auto-attaches signed Demo Voucher ID to the immutable Public Ledger.',
@@ -228,8 +228,8 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-liquidity-low/15 border border-liquidity-low/30 flex items-start gap-2 text-xs text-liquidity-low">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="px-3.5 py-3 rounded-pill bg-negative-soft flex items-start gap-2 text-caption font-medium text-negative">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}

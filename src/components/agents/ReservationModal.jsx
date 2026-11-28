@@ -139,16 +139,16 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
     >
       {isReservedForThisAgent ? (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-canvas/90 border border-sky-electric/30 flex flex-col items-center text-center">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-sky-electric">
+          <div className="p-4 rounded-card bg-surface-card shadow-card flex flex-col items-center text-center">
+            <span className="text-caption font-medium text-ink-muted">
               {tr('Physical Cash Float Locked For', 'নগদ ক্যাশ লক করা থাকবে আরও')}
             </span>
-            <p className="text-4xl font-extrabold text-white num-tabular mt-1">
+            <p className="text-display text-ink num-tabular mt-1">
               {timerFormatted}
             </p>
-            <div className="w-full max-w-xs h-1.5 rounded-full bg-white/10 mt-2.5 overflow-hidden">
+            <div className="w-full max-w-xs h-1.5 rounded-full bg-surface-sunken mt-2.5 overflow-hidden">
               <div
-                className="h-full bg-sky-electric transition-all duration-500"
+                className="h-full bg-brand-progress transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -158,33 +158,33 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
             </div>
 
             <div className="mt-3">
-              <p className="text-[11px] text-ink-muted uppercase tracking-wider">
+              <p className="text-caption text-ink-muted">
                 {tr('6-Digit Agent Counter Code', '৬ সংখ্যার এজেন্ট কাউন্টার কোড')}
               </p>
-              <p className="text-2xl font-mono font-bold tracking-widest text-purpose-light num-tabular mt-0.5">
+              <p className="text-title-lg font-mono tracking-widest text-brand-ink num-tabular mt-0.5">
                 #{bnNum(activeReservation.code)}
               </p>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-canvas/60 border border-white/[0.07] space-y-2 text-xs">
-            <div className="flex justify-between">
+          <div className="p-4 rounded-card bg-surface-card shadow-card space-y-2.5 text-caption">
+            <div className="flex justify-between gap-3">
               <span className="text-ink-muted">
                 {tr('Reserved Payout Amount', 'রিজার্ভ করা টাকার পরিমাণ')}
               </span>
-              <span className="font-bold text-ink-primary num-tabular">
+              <span className="font-semibold text-ink num-tabular text-right">
                 {fmtBDT(activeReservation.amount)}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <span className="text-ink-muted">{tr('Agent Counter', 'এজেন্ট কাউন্টার')}</span>
-              <span className="font-semibold text-ink-primary">
+              <span className="font-semibold text-ink text-right">
                 {tr(agent.shopName, agent.shopNameBn)}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <span className="text-ink-muted">{tr('Walking Distance', 'হাঁটার দূরত্ব')}</span>
-              <span className="text-ink-primary num-tabular">
+              <span className="text-ink num-tabular text-right">
                 {isBn
                   ? `${bnNum(agent.distanceMeters)} মি. (~${bnNum(agent.walkMinutes)} মিনিট হাঁটা)`
                   : `${agent.distanceMeters}m (~${agent.walkMinutes} min walk)`}
@@ -197,7 +197,7 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
               variant="emerald"
               size="lg"
               fullWidth
-              leftIcon={<CheckCircle2 className="w-4 h-4" />}
+              leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
               onClick={handleSimulatePayout}
             >
               {tr(
@@ -220,65 +220,65 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
         </div>
       ) : (
         <form onSubmit={handleConfirmReserve} className="space-y-4">
-          <div className="p-4 rounded-2xl bg-canvas/70 border border-white/[0.07] space-y-3">
+          <div className="p-4 rounded-card bg-surface-card shadow-card space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <LiquidityBadge band={agent.liquidityBand} showRange />
-              <span className="inline-flex items-center gap-1 text-xs text-ink-muted num-tabular">
-                <Clock className="w-3.5 h-3.5 text-sky-electric" />
+              <span className="inline-flex items-center gap-1 text-caption text-ink-muted num-tabular">
+                <Clock className="w-3.5 h-3.5 text-ink-subtle" aria-hidden="true" />
                 {tr(agent.freshness, agent.freshnessBn)}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs pt-1">
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
+            <div className="grid grid-cols-2 gap-2.5 text-caption pt-1">
+              <div className="p-3 rounded-row bg-surface-canvas">
                 <span className="text-ink-muted block">
                   {tr('Distance & Walk', 'দূরত্ব ও সময়')}
                 </span>
-                <span className="font-bold text-ink-primary num-tabular mt-0.5 block">
+                <span className="font-semibold text-ink num-tabular mt-0.5 block">
                   {isBn
                     ? `${bnNum(agent.distanceMeters)} মি. · ${bnNum(agent.walkMinutes)} মিনিট হাঁটা`
                     : `${agent.distanceMeters}m · ${agent.walkMinutes} min walk`}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
+              <div className="p-3 rounded-row bg-surface-canvas">
                 <span className="text-ink-muted block">
                   {tr('Trust & Rating', 'আস্থা ও রেটিং')}
                 </span>
-                <span className="font-bold text-ink-primary inline-flex items-center gap-1 mt-0.5 num-tabular">
-                  <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                <span className="font-semibold text-ink inline-flex items-center gap-1 mt-0.5 num-tabular">
+                  <Star className="w-3.5 h-3.5 text-brand fill-brand" aria-hidden="true" />
                   {bnNum(agent.rating)} ({bnNum(agent.reviewsCount)})
-                  {agent.isVerified && <BadgeCheck className="w-3.5 h-3.5 text-liquidity-high" />}
+                  {agent.isVerified && <BadgeCheck className="w-3.5 h-3.5 text-positive" aria-hidden="true" />}
                 </span>
               </div>
             </div>
 
-            <div className="text-xs text-ink-muted flex items-center justify-between pt-1">
+            <div className="text-caption text-ink-muted flex items-center justify-between gap-3 pt-1">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-purpose-light" />
+                <MapPin className="w-3.5 h-3.5 text-brand-ink shrink-0" aria-hidden="true" />
                 {tr(agent.hours, agent.hoursBn)}
               </span>
-              <span className="font-semibold text-ink-primary">
+              <span className="font-semibold text-ink text-right">
                 {agent.supportedRails.join(' · ')}
               </span>
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="reserve-bdt" className="text-xs font-bold text-ink-primary">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+              <label htmlFor="reserve-bdt" className="text-caption font-semibold text-ink">
                 {tr(
                   'Withdrawal Amount to Reserve (BDT)',
                   'রিজার্ভ করতে চাওয়া ক্যাশ-আউট পরিমাণ (টাকা)'
                 )}
               </label>
-              <span className="text-xs text-ink-muted num-tabular">
+              <span className="text-caption text-ink-muted num-tabular">
                 {tr('Wallet:', 'ওয়ালেট:')}{' '}
-                <strong className="text-ink-primary">{fmtBDT(user.personalBalance)}</strong>
+                <strong className="font-semibold text-ink">{fmtBDT(user.personalBalance)}</strong>
               </span>
             </div>
 
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-sky-electric">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-title font-semibold text-ink-muted" aria-hidden="true">
                 ৳
               </span>
               <input
@@ -291,7 +291,7 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
                   setAmount(e.target.value);
                   setError('');
                 }}
-                className="w-full pl-9 pr-4 py-3 rounded-2xl bg-canvas border border-white/15 focus:border-sky-electric focus:outline-none text-lg font-bold text-ink-primary num-tabular"
+                className="w-full min-h-[52px] pl-9 pr-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-title font-semibold text-ink placeholder:text-ink-muted placeholder:font-normal num-tabular"
                 placeholder={tr('Enter amount', 'টাকার পরিমাণ লিখুন')}
               />
             </div>
@@ -305,10 +305,11 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
                     setAmount(String(val));
                     setError('');
                   }}
-                  className={`py-1.5 rounded-xl text-xs font-bold border num-tabular transition-colors ${
+                  aria-pressed={Number(amount) === val}
+                  className={`min-h-[44px] px-1 rounded-full text-caption font-medium border num-tabular transition-colors ${
                     Number(amount) === val
-                      ? 'bg-sky-electric/20 text-sky-electric border-sky-electric/45'
-                      : 'bg-white/[0.04] text-ink-muted hover:text-ink-primary border-white/10'
+                      ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                      : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
                   }`}
                 >
                   {fmtBDT(val)}
@@ -318,14 +319,14 @@ export default function ReservationModal({ agent, isOpen, onClose }) {
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-liquidity-low/15 border border-liquidity-low/30 flex items-start gap-2 text-xs text-liquidity-low">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-row bg-negative-soft flex items-start gap-2 text-caption text-negative">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-start gap-2.5 text-xs text-ink-muted">
-            <ShieldCheck className="w-4 h-4 text-liquidity-high shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-row bg-surface-card shadow-card flex items-start gap-2.5 text-caption text-ink-muted">
+            <ShieldCheck className="w-4 h-4 text-positive shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {isBn ? (
                 <>

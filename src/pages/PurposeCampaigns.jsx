@@ -114,10 +114,10 @@ export default function PurposeCampaigns() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
+          <h1 className="text-title-lg text-ink">
             {tr('Verified Purpose Wallet Campaigns', 'যাচাইকৃত পারপাস ওয়ালেট ক্যাম্পেইনসমূহ')}
           </h1>
-          <p className="text-xs sm:text-sm text-ink-muted mt-1">
+          <p className="text-body text-ink/80 mt-1 max-w-2xl">
             {tr(
               'Every taka collected sits in a segregated vault with mandatory reason-documented disbursements.',
               'সংগৃহীত প্রতিটি টাকা পৃথক ভল্টে জমা থাকে এবং সুনির্দিষ্ট কারণ ও প্রমাণ ছাড়া উত্তোলন করা যায় না।'
@@ -136,21 +136,26 @@ export default function PurposeCampaigns() {
               key={camp.id}
               type="button"
               onClick={() => setSelectedCampaignId(camp.id)}
-              className={`px-4 py-2.5 rounded-2xl border text-left shrink-0 transition-all ${
+              aria-pressed={active}
+              className={`min-h-[44px] px-4 py-2.5 rounded-row text-left shrink-0 transition-colors ${
                 active
-                  ? 'bg-purpose/20 border-purpose text-white shadow-purpose-glow'
-                  : 'surface-elevated hover:bg-card-hover text-ink-muted hover:text-ink-primary'
+                  ? 'bg-surface-ink text-ink-inverse'
+                  : 'bg-surface-card text-ink border border-line-strong hover:bg-surface-sunken'
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold">
+                <span className="text-caption font-semibold">
                   {tr(camp.title, camp.titleBn)}
                 </span>
                 {camp.isFlagship && (
                   <Badge variant="emerald">{tr('Flagship', 'প্রধান')}</Badge>
                 )}
               </div>
-              <p className="text-[11px] opacity-80 num-tabular mt-0.5">
+              <p
+                className={`text-micro num-tabular mt-0.5 ${
+                  active ? 'text-white/70' : 'text-ink-muted'
+                }`}
+              >
                 {fmtBDT(camp.totalCollected)} / {fmtBDT(camp.goalAmount)} (
                 {bnNum(camp.progressPercent)}%)
               </p>
@@ -160,7 +165,7 @@ export default function PurposeCampaigns() {
       </div>
 
       {/* Flagship Rich Trust Hero Card */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#1B1638] via-[#151C2F] to-[#101E34] border border-purpose/40 p-5 sm:p-7 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(167,139,250,0.22)] space-y-6">
+      <div className="rounded-card bg-surface-card text-ink shadow-raised p-4 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="purpose">
@@ -172,23 +177,23 @@ export default function PurposeCampaigns() {
           </div>
           <Link
             to="/ledger"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-electric/10 hover:bg-sky-electric/20 border border-sky-electric/30 text-xs font-bold text-sky-electric transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full bg-surface-sunken text-caption font-medium text-brand-ink hover:underline transition-colors"
           >
-            <FileSpreadsheet className="w-4 h-4" />
+            <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
             <span>{tr('Audit Live Campaign Ledger', 'লাইভ ক্যাম্পেইন লেজার অডিট করুন')}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* Left 7 Cols */}
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h2 className="text-title-lg text-ink">
               {tr(selectedCampaign.title, selectedCampaign.titleBn)}
             </h2>
 
             {/* Organizer Trust Strip */}
-            <div className="p-4 rounded-2xl bg-canvas/75 border border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-3.5 rounded-row bg-surface-canvas flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <UserAvatar
                   name={selectedCampaign.organizer.name}
@@ -197,10 +202,10 @@ export default function PurposeCampaigns() {
                   verified={selectedCampaign.organizer.verified}
                 />
                 <div>
-                  <p className="text-sm font-extrabold text-ink-primary">
+                  <p className="text-body font-medium text-ink">
                     {tr(selectedCampaign.organizer.name, selectedCampaign.organizer.nameBn)}
                   </p>
-                  <p className="text-xs text-ink-muted num-tabular">
+                  <p className="text-caption text-ink-muted num-tabular">
                     {tr(selectedCampaign.organizer.role, selectedCampaign.organizer.roleBn)} ·{' '}
                     {selectedCampaign.organizer.maskedPhone}
                   </p>
@@ -219,14 +224,14 @@ export default function PurposeCampaigns() {
               {selectedCampaign.verifications.map((v) => (
                 <div
                   key={v.ref}
-                  className="p-3 rounded-2xl bg-liquidity-high/[0.07] border border-liquidity-high/25 flex items-start gap-2"
+                  className="p-3 rounded-row bg-positive-soft flex items-start gap-2"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-liquidity-high shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold text-ink-primary leading-snug">
+                  <CheckCircle2 className="w-4 h-4 text-positive shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-caption font-medium text-ink">
                       {tr(v.label, v.labelBn)}
                     </p>
-                    <p className="text-[10px] font-mono text-ink-muted mt-0.5">{v.ref}</p>
+                    <p className="text-micro font-mono text-ink-muted mt-0.5 break-all">{v.ref}</p>
                   </div>
                 </div>
               ))}
@@ -234,13 +239,13 @@ export default function PurposeCampaigns() {
           </div>
 
           {/* Right 5 Cols */}
-          <div className="lg:col-span-5 p-5 rounded-2xl bg-canvas/85 border border-white/12 shadow-specular space-y-4">
+          <div className="lg:col-span-5 p-4 sm:p-5 rounded-row border border-line space-y-4">
             <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-3xl font-extrabold text-white num-tabular">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                <span className="text-display text-positive num-tabular">
                   {fmtBDT(selectedCampaign.totalCollected)}
                 </span>
-                <span className="text-xs font-bold text-purpose-light num-tabular">
+                <span className="text-caption font-medium text-ink-muted num-tabular">
                   {bnNum(selectedCampaign.progressPercent)}%{' '}
                   {tr(
                     `of ${fmtBDT(selectedCampaign.goalAmount)}`,
@@ -249,38 +254,38 @@ export default function PurposeCampaigns() {
                 </span>
               </div>
 
-              <div className="mt-2.5 w-full h-2.5 rounded-full bg-white/10 overflow-hidden p-0.5">
+              <div className="mt-2.5 w-full h-2.5 rounded-full bg-surface-sunken overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-purpose via-purpose-light to-sky-electric transition-all duration-500"
+                  className="h-full rounded-full bg-brand-progress transition-all duration-500"
                   style={{ width: `${selectedCampaign.progressPercent}%` }}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                <span className="text-[10px] text-ink-muted block">
+              <div className="p-2.5 rounded-row bg-surface-sunken">
+                <span className="text-micro text-ink-muted block">
                   {tr('Held Vault', 'ভল্টে জমা')}
                 </span>
-                <span className="text-xs sm:text-sm font-extrabold text-sky-electric num-tabular">
+                <span className="text-caption sm:text-body font-semibold text-ink num-tabular">
                   {fmtBDT(selectedCampaign.heldBalance)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                <span className="text-[10px] text-ink-muted block">
+              <div className="p-2.5 rounded-row bg-surface-sunken">
+                <span className="text-micro text-ink-muted block">
                   {tr('Donors', 'দাতা')}
                 </span>
-                <span className="text-xs sm:text-sm font-extrabold text-ink-primary inline-flex items-center gap-1 num-tabular">
-                  <Users className="w-3 h-3 text-purpose-light" />
+                <span className="text-caption sm:text-body font-semibold text-ink inline-flex items-center gap-1 num-tabular">
+                  <Users className="w-3 h-3 text-brand-ink" aria-hidden="true" />
                   {bnNum(selectedCampaign.donorsCount)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                <span className="text-[10px] text-ink-muted block">
+              <div className="p-2.5 rounded-row bg-surface-sunken">
+                <span className="text-micro text-ink-muted block">
                   {tr('Remaining', 'সময় বাকি')}
                 </span>
-                <span className="text-xs sm:text-sm font-extrabold text-ink-primary inline-flex items-center gap-1 num-tabular">
-                  <Calendar className="w-3 h-3 text-liquidity-high" />
+                <span className="text-caption sm:text-body font-semibold text-ink inline-flex items-center gap-1 num-tabular">
+                  <Calendar className="w-3 h-3 text-positive" aria-hidden="true" />
                   {isBn
                     ? `${bnNum(selectedCampaign.daysRemaining)} দিন`
                     : `${selectedCampaign.daysRemaining}d`}
@@ -293,7 +298,7 @@ export default function PurposeCampaigns() {
                 variant="primary"
                 size="lg"
                 fullWidth
-                leftIcon={<HeartHandshake className="w-4 h-4" />}
+                leftIcon={<HeartHandshake className="w-4 h-4" aria-hidden="true" />}
                 onClick={() => setDonateModalOpen(true)}
               >
                 {tr('Donate Now', 'এখনই অনুদান দিন')}
@@ -302,18 +307,18 @@ export default function PurposeCampaigns() {
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   fullWidth
-                  leftIcon={<Share2 className="w-3.5 h-3.5" />}
+                  leftIcon={<Share2 className="w-3.5 h-3.5" aria-hidden="true" />}
                   onClick={() => setShareModalOpen(true)}
                 >
                   {tr('Share Campaign', 'শেয়ার করুন')}
                 </Button>
                 <Button
-                  variant="sky"
-                  size="sm"
+                  variant="secondary"
+                  size="md"
                   fullWidth
-                  leftIcon={<PlusCircle className="w-3.5 h-3.5" />}
+                  leftIcon={<PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />}
                   onClick={() => setWithdrawalModalOpen(true)}
                 >
                   {tr('Simulate Withdrawal', 'উত্তোলন সিমুলেট')}
@@ -328,20 +333,20 @@ export default function PurposeCampaigns() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 space-y-5">
           <Card className="space-y-3">
-            <h3 className="text-base font-bold text-ink-primary">
+            <h3 className="text-title text-ink">
               {tr('Case Narrative & Segregation Guarantee', 'উদ্যোগের বিবরণ ও তহবিল পৃথকীকরণ নিশ্চয়তা')}
             </h3>
-            <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
+            <p className="text-body text-ink-muted leading-relaxed">
               {tr(selectedCampaign.story, selectedCampaign.storyBn)}
             </p>
           </Card>
 
           <Card className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink-primary">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h3 className="text-title text-ink">
                 {tr('Itemized Cost & Disbursement Breakdown', 'খাতওয়ারি বাজেট ও ব্যয়ের বিবরণ')}
               </h3>
-              <span className="text-xs font-bold text-ink-muted num-tabular">
+              <span className="text-caption font-medium text-ink-muted num-tabular">
                 {tr('Target:', 'লক্ষ্য:')} {fmtBDT(selectedCampaign.goalAmount)}
               </span>
             </div>
@@ -350,17 +355,17 @@ export default function PurposeCampaigns() {
               {selectedCampaign.budgetBreakdown.map((row, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-2xl bg-canvas/70 border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  className="p-3.5 rounded-row bg-surface-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                 >
-                  <div className="space-y-1">
-                    <p className="text-xs sm:text-sm font-bold text-ink-primary">
+                  <div className="space-y-1.5 min-w-0">
+                    <p className="text-body font-medium text-ink">
                       {tr(row.item, row.itemBn)}
                     </p>
                     <Badge variant={getBudgetStatusVariant(row.status)}>
                       {tr(row.status, row.statusBn)}
                     </Badge>
                   </div>
-                  <span className="text-sm sm:text-base font-extrabold text-ink-primary num-tabular">
+                  <span className="text-amount text-ink num-tabular shrink-0">
                     {fmtBDT(row.amount)}
                   </span>
                 </div>
@@ -371,10 +376,10 @@ export default function PurposeCampaigns() {
           {/* Guardian Multisig Governance Quorum */}
           {guardianList && (
             <Card className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <UserCheck className="w-4 h-4 text-liquidity-high" />
-                  <h3 className="text-base font-bold text-ink-primary">
+                  <UserCheck className="w-4 h-4 text-positive shrink-0" aria-hidden="true" />
+                  <h3 className="text-title text-ink">
                     {tr(
                       'Community Guardian Multisig Panel',
                       'কমিউনিটি অভিভাবক মাল্টি-সিগ প্যানেল'
@@ -385,7 +390,7 @@ export default function PurposeCampaigns() {
                   {tr('2-of-3 Quorum Active', '৩ জনের মধ্যে ২ জনের অনুমোদন সক্রিয়')}
                 </Badge>
               </div>
-              <p className="text-xs text-ink-muted">
+              <p className="text-body text-ink-muted">
                 {tr(
                   'No organizer withdrawal can leave the Purpose Vault without co-signatures from independent verifiers:',
                   'স্বাধীন যাচাইকারীদের যৌথ অনুমোদন ছাড়া সংগঠক পারপাস ভল্ট থেকে কোনো অর্থ উত্তোলন করতে পারেন না:'
@@ -395,20 +400,20 @@ export default function PurposeCampaigns() {
                 {guardianList.map((g, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-xl bg-canvas/75 border border-white/[0.07] space-y-1.5"
+                    className="p-3 rounded-row bg-surface-canvas space-y-1.5"
                   >
                     <span
-                      className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`inline-block text-micro font-medium px-2.5 py-1 rounded-full ${
                         idx < 2
-                          ? 'bg-liquidity-high/15 text-liquidity-high border border-liquidity-high/30'
-                          : 'bg-white/[0.06] text-ink-muted border border-white/10'
+                          ? 'bg-positive-soft text-positive'
+                          : 'bg-surface-card text-settled border border-line-strong'
                       }`}
                     >
                       {idx < 2
                         ? tr('✓ Co-Signer Active', '✓ সক্রিয় অনুমোদনকারী')
                         : tr('Standby Verifier', 'বিকল্প যাচাইকারী')}
                     </span>
-                    <p className="text-xs font-bold text-ink-primary leading-snug">{g}</p>
+                    <p className="text-caption font-medium text-ink">{g}</p>
                   </div>
                 ))}
               </div>
@@ -419,8 +424,8 @@ export default function PurposeCampaigns() {
         {/* Right 5 Cols */}
         <div className="lg:col-span-5 space-y-5">
           <Card className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink-primary">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-title text-ink">
                 {tr('Supporting Proof Documents', 'সহায়ক প্রমাণপত্র ও নথিসমূহ')}
               </h3>
               <Badge variant="demo">{tr('Demo Preview', 'ডেমো প্রিভিউ')}</Badge>
@@ -430,31 +435,31 @@ export default function PurposeCampaigns() {
               {selectedCampaign.supportingDocs.map((doc) => (
                 <div
                   key={doc.id}
-                  className="p-4 rounded-2xl bg-canvas/75 border border-white/10 hover:border-purpose/35 transition-colors space-y-2.5"
+                  className="p-3.5 rounded-row bg-surface-canvas space-y-2"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-purpose/15 border border-purpose/30 flex items-center justify-center text-purpose-light shrink-0">
-                      <FileCheck2 className="w-4 h-4" />
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">
+                      <FileCheck2 className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-ink-primary">
+                    <div className="min-w-0">
+                      <p className="text-body font-medium text-ink">
                         {tr(doc.title, doc.titleBn)}
                       </p>
-                      <p className="text-[11px] text-ink-muted mt-0.5">
+                      <p className="text-caption text-ink-muted mt-0.5">
                         {tr(doc.issuer, doc.issuerBn)}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
-                    <span className="text-[11px] font-mono text-sky-electric num-tabular">
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
+                    <span className="text-caption font-mono text-ink-muted num-tabular truncate">
                       {doc.docCode}
                     </span>
                     <button
                       type="button"
                       onClick={() => setInspectDoc(doc)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-purpose-light hover:text-white transition-colors"
+                      className="inline-flex items-center gap-1 min-h-[44px] shrink-0 text-caption font-medium text-brand-ink hover:underline"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{tr('Inspect Proof', 'প্রমাণপত্র দেখুন')}</span>
                     </button>
                   </div>
@@ -464,20 +469,20 @@ export default function PurposeCampaigns() {
           </Card>
 
           <Card className="space-y-3.5">
-            <h3 className="text-base font-bold text-ink-primary">
+            <h3 className="text-title text-ink">
               {tr('Verified Campaign Updates', 'যাচাইকৃত ক্যাম্পেইন আপডেট')}
             </h3>
             <div className="space-y-4">
               {selectedCampaign.updates.map((upd, idx) => (
-                <div key={idx} className="relative pl-4 border-l-2 border-purpose/45 space-y-1">
-                  <span className="absolute -left-[5px] top-1 w-2 h-2 rounded-full bg-purpose-light" />
-                  <p className="text-[11px] text-purpose-light font-semibold num-tabular">
+                <div key={idx} className="relative pl-4 border-l-2 border-line-strong space-y-1">
+                  <span aria-hidden="true" className="absolute -left-[5px] top-1 w-2 h-2 rounded-full bg-brand" />
+                  <p className="text-caption text-brand-ink font-medium num-tabular">
                     {tr(upd.date, upd.dateBn)}
                   </p>
-                  <p className="text-xs font-bold text-ink-primary">
+                  <p className="text-body font-medium text-ink">
                     {tr(upd.title, upd.titleBn)}
                   </p>
-                  <p className="text-xs text-ink-muted leading-relaxed">
+                  <p className="text-caption text-ink-muted leading-relaxed">
                     {tr(upd.body, upd.bodyBn)}
                   </p>
                 </div>
@@ -501,21 +506,21 @@ export default function PurposeCampaigns() {
         )}
       >
         <form onSubmit={handleQuickDonateSubmit} className="space-y-4">
-          <div className="p-3 rounded-xl bg-canvas/80 border border-white/10 flex justify-between text-xs">
+          <div className="p-3.5 rounded-row bg-surface-card flex justify-between gap-3 text-caption">
             <span className="text-ink-muted">
               {tr('Your Personal Wallet Balance', 'আপনার পার্সোনাল ওয়ালেট ব্যালেন্স')}
             </span>
-            <span className="font-bold text-ink-primary num-tabular">
+            <span className="text-body font-semibold text-ink num-tabular">
               {fmtBDT(user.personalBalance)}
             </span>
           </div>
 
           <div>
-            <label htmlFor="quick-donate-amt" className="block text-xs font-bold text-ink-primary mb-1.5">
+            <label htmlFor="quick-donate-amt" className="block text-caption font-medium text-ink mb-1.5">
               {tr('Contribution Amount (BDT)', 'অনুদানের পরিমাণ (টাকা)')}
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-purpose-light">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-title font-semibold text-ink-muted">
                 ৳
               </span>
               <input
@@ -528,7 +533,7 @@ export default function PurposeCampaigns() {
                   setQuickAmount(e.target.value);
                   setQuickError('');
                 }}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-canvas border border-white/15 focus:border-purpose focus:outline-none text-lg font-extrabold text-ink-primary num-tabular"
+                className="w-full min-h-[44px] pl-9 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-title font-semibold text-ink placeholder:text-ink-muted num-tabular"
               />
             </div>
             <div className="flex flex-wrap gap-2 mt-2">
@@ -537,10 +542,11 @@ export default function PurposeCampaigns() {
                   key={v}
                   type="button"
                   onClick={() => setQuickAmount(String(v))}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border num-tabular ${
+                  aria-pressed={Number(quickAmount) === v}
+                  className={`min-h-[44px] px-3.5 rounded-full text-caption font-medium border num-tabular transition-colors ${
                     Number(quickAmount) === v
-                      ? 'bg-purpose/20 text-purpose-light border-purpose/50'
-                      : 'bg-white/[0.04] text-ink-muted border-white/10'
+                      ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                      : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
                   }`}
                 >
                   {fmtBDT(v)}
@@ -550,7 +556,7 @@ export default function PurposeCampaigns() {
           </div>
 
           <div>
-            <label htmlFor="quick-donate-note" className="block text-xs font-bold text-ink-primary mb-1">
+            <label htmlFor="quick-donate-note" className="block text-caption font-medium text-ink mb-1.5">
               {tr('Donor Message', 'দাতার বার্তা')}
             </label>
             <input
@@ -558,16 +564,16 @@ export default function PurposeCampaigns() {
               type="text"
               value={quickNote}
               onChange={(e) => setQuickNote(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-white/15 text-xs text-ink-primary"
+              className="w-full min-h-[44px] px-4 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-ink-muted cursor-pointer">
+          <label className="flex items-center gap-2.5 min-h-[44px] text-caption text-ink-muted cursor-pointer">
             <input
               type="checkbox"
               checked={quickAnon}
               onChange={(e) => setQuickAnon(e.target.checked)}
-              className="accent-purpose"
+              className="w-5 h-5 shrink-0 accent-ink"
             />
             <span>
               {tr(
@@ -578,7 +584,7 @@ export default function PurposeCampaigns() {
           </label>
 
           {quickError && (
-            <p className="text-xs text-liquidity-low font-semibold">{quickError}</p>
+            <p className="px-3.5 py-2.5 rounded-pill bg-negative-soft text-caption text-negative font-medium">{quickError}</p>
           )}
 
           <div className="space-y-2 pt-1">
@@ -591,7 +597,7 @@ export default function PurposeCampaigns() {
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="md"
               fullWidth
               onClick={handleRouteToFullWizard}
             >
@@ -616,14 +622,14 @@ export default function PurposeCampaigns() {
       >
         <div className="space-y-4 text-center">
           <div className="flex justify-center">
-            <StylizedQRCode code={selectedCampaign.id.toUpperCase()} accent="#8B5CF6" size={148} />
+            <StylizedQRCode code={selectedCampaign.id.toUpperCase()} accent="#FE754D" size={148} />
           </div>
-          <div className="p-3 rounded-xl bg-canvas border border-white/10 flex items-center justify-between gap-2 text-xs">
+          <div className="p-3 rounded-row bg-surface-card flex items-center justify-between gap-2 text-caption">
             <span className="font-mono text-ink-muted truncate">{shareUrl}</span>
             <Button
-              variant="secondary"
-              size="xs"
-              leftIcon={<Copy className="w-3.5 h-3.5" />}
+              variant="primary"
+              size="sm"
+              leftIcon={<Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               onClick={() => {
                 if (navigator?.clipboard?.writeText) {
                   navigator.clipboard.writeText(shareUrl).catch(() => {});
@@ -655,38 +661,38 @@ export default function PurposeCampaigns() {
       >
         {inspectDoc && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-canvas border border-white/10 space-y-2.5 text-xs">
-              <div className="flex justify-between">
+            <div className="p-4 rounded-row bg-surface-card space-y-2.5 text-caption">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">
                   {tr('Issuing Institution', 'প্রদানকারী প্রতিষ্ঠান')}
                 </span>
-                <span className="font-bold text-ink-primary text-right">
+                <span className="font-semibold text-ink text-right">
                   {tr(inspectDoc.issuer, inspectDoc.issuerBn)}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">
                   {tr('Document Reference', 'নথির রেফারেন্স কোড')}
                 </span>
-                <span className="font-mono font-bold text-sky-electric">{inspectDoc.docCode}</span>
+                <span className="font-mono font-semibold text-ink text-right break-all">{inspectDoc.docCode}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Date Verified', 'যাচাইয়ের তারিখ')}</span>
-                <span className="text-ink-primary">{tr(inspectDoc.date, inspectDoc.dateBn)}</span>
+                <span className="text-ink text-right">{tr(inspectDoc.date, inspectDoc.dateBn)}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Verified Amount', 'যাচাইকৃত অঙ্ক')}</span>
-                <span className="font-bold text-liquidity-high num-tabular">
+                <span className="font-semibold text-positive text-right num-tabular">
                   {tr(inspectDoc.amountText, inspectDoc.amountTextBn)}
                 </span>
               </div>
-              <div className="h-px bg-white/[0.07]" />
+              <div className="h-px bg-line" />
               <p className="text-ink-muted leading-relaxed">
                 {tr(inspectDoc.summary, inspectDoc.summaryBn)}
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-liquidity-high/10 border border-liquidity-high/30 flex items-center gap-2 text-xs text-liquidity-high">
-              <ShieldCheck className="w-4 h-4 shrink-0" />
+            <div className="px-3.5 py-2.5 rounded-pill bg-positive-soft flex items-center gap-2 text-caption font-medium text-positive">
+              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
                 {tr(
                   'Matched with Organizer KYC & Guardian Multi-Approval Check',

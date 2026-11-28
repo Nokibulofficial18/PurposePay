@@ -16,27 +16,31 @@ import TransactionRow from '../components/wallet/TransactionRow';
 
 function PreferenceToggle({ label, description, checked, onChange }) {
   return (
-    <label className="p-3.5 rounded-2xl bg-canvas/70 border border-white/[0.07] flex items-center justify-between gap-4 cursor-pointer hover:border-white/15 transition-colors">
-      <div>
-        <p className="text-xs sm:text-sm font-bold text-ink-primary">{label}</p>
-        <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{description}</p>
+    <label className="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4 cursor-pointer">
+      <div className="min-w-0">
+        <p className="text-body font-medium text-ink">{label}</p>
+        <p className="text-caption text-ink-muted mt-0.5">{description}</p>
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors ${
-          checked
-            ? 'bg-purpose border-purpose-light'
-            : 'bg-white/10 border-white/15'
-        }`}
+        className="relative inline-flex items-center justify-center h-11 w-14 shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform mt-0.5 ${
-            checked ? 'translate-x-5' : 'translate-x-1'
+          aria-hidden="true"
+          className={`relative inline-flex items-center h-7 w-12 rounded-full transition-colors ${
+            checked ? 'bg-surface-ink' : 'bg-ink-subtle'
           }`}
-        />
+        >
+          <span
+            className={`inline-block h-5 w-5 transform rounded-full bg-surface-card shadow-raised transition-transform ${
+              checked ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </span>
       </button>
     </label>
   );
@@ -71,12 +75,12 @@ export default function ProfileSettings() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink-primary">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title-lg text-ink">
             {tr('Profile, Privacy & Security Controls', 'প্রোফাইল, গোপনীয়তা ও নিরাপত্তা সেটিংস')}
           </h1>
-          <p className="text-xs sm:text-sm text-ink-muted mt-1">
+          <p className="text-body text-ink/80 mt-1 max-w-2xl">
             {tr(
               'Manage KYC identity badges, Rich Send privacy settings, and full dual-wallet history.',
               'কেওয়াইসি পরিচয় ব্যাজ, রিচ সেন্ড গোপনীয়তা নিয়ন্ত্রণ এবং সম্পূর্ণ ডুয়াল-ওয়ালেট লেনদেন ইতিহাস পরিচালনা করুন।'
@@ -87,47 +91,47 @@ export default function ProfileSettings() {
       </div>
 
       {/* User Identity Card */}
-      <Card className="p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
+      <Card padding="p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
             <UserAvatar
               name={user.name}
               color={user.avatarColor}
               size="xl"
               verified={user.kycVerified}
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-extrabold text-ink-primary">
+                <h2 className="text-title font-semibold text-ink">
                   {tr(user.name, user.nameBn)}
                 </h2>
-                <Badge variant="emerald" icon={<ShieldCheck className="w-3 h-3" />}>
+                <Badge variant="emerald" icon={<ShieldCheck className="w-3 h-3" aria-hidden="true" />}>
                   {tr(user.tier, user.tierBn)}
                 </Badge>
               </div>
-              <p className="text-xs sm:text-sm text-ink-muted num-tabular mt-1">
+              <p className="text-body text-ink-muted num-tabular mt-1">
                 {user.phone} · {tr('NID', 'জাতীয় পরিচয়পত্র')} {user.nidMasked}
               </p>
-              <p className="text-xs text-sky-electric font-medium mt-0.5">
+              <p className="text-caption text-brand-ink font-medium mt-0.5">
                 {tr(user.linkedProvider, user.linkedProviderBn)}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:min-w-[270px]">
-            <div className="p-3.5 rounded-2xl bg-canvas/80 border border-white/[0.07]">
-              <span className="text-[11px] text-ink-muted block">
+          <div className="grid grid-cols-2 gap-3 lg:min-w-[320px]">
+            <div className="p-4 rounded-stat bg-stat-card">
+              <span className="text-body text-white/80 block">
                 {tr('Trust Score', 'আস্থা স্কোর')}
               </span>
-              <span className="text-xl font-extrabold text-liquidity-high num-tabular mt-0.5 block">
+              <span className="text-title font-semibold text-ink-inverse num-tabular mt-0.5 block">
                 {bnNum(user.trustScore)}/{bnNum(100)}
               </span>
             </div>
-            <div className="p-3.5 rounded-2xl bg-canvas/80 border border-white/[0.07]">
-              <span className="text-[11px] text-ink-muted block">
+            <div className="p-4 rounded-stat bg-stat-card">
+              <span className="text-body text-white/80 block">
                 {tr('Personal Balance', 'পার্সোনাল ব্যালেন্স')}
               </span>
-              <span className="text-xl font-extrabold text-ink-primary num-tabular mt-0.5 block">
+              <span className="text-title font-semibold text-ink-inverse num-tabular mt-0.5 block">
                 {fmtBDT(user.personalBalance)}
               </span>
             </div>
@@ -136,25 +140,30 @@ export default function ProfileSettings() {
       </Card>
 
       {/* Interactive Preferences Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         {/* Language + Rich Send Privacy Controls */}
         <Card className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Eye className="w-4 h-4 text-purpose-light" />
-            <h3 className="text-base font-bold text-ink-primary">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-full bg-brand-soft text-brand-ink flex items-center justify-center shrink-0">
+              <Eye className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <h3 className="text-title text-ink">
               {tr('Language & Rich Send Privacy', 'ভাষা ও রিচ সেন্ড গোপনীয়তা')}
             </h3>
           </div>
 
+          <div className="divide-y divide-line">
           {/* Language Switch */}
-          <div className="p-3.5 rounded-2xl bg-canvas/70 border border-white/[0.07] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Globe className="w-4 h-4 text-sky-electric" />
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-ink-primary">
+          <div className="pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-body font-medium text-ink">
                   {tr('Interface Language', 'অ্যাপের ভাষা')}
                 </p>
-                <p className="text-xs text-ink-muted">
+                <p className="text-caption text-ink-muted">
                   {tr(
                     'Reflects immediately across navigation & dashboard headers',
                     'পুরো অ্যাপের প্রতিটি সেকশন, ম্যাপ ও লেজারে তাৎক্ষণিকভাবে কার্যকর হয়'
@@ -162,12 +171,13 @@ export default function ProfileSettings() {
                 </p>
               </div>
             </div>
-            <div className="inline-flex p-1 rounded-xl bg-card border border-white/10">
+            <div className="inline-flex self-start sm:self-auto p-1 rounded-full bg-surface-sunken shrink-0">
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                  language === 'en' ? 'bg-purpose text-white' : 'text-ink-muted'
+                aria-pressed={language === 'en'}
+                className={`min-h-[44px] px-4 rounded-full text-caption font-medium transition-colors ${
+                  language === 'en' ? 'bg-surface-ink text-ink-inverse' : 'text-ink hover:bg-surface-card'
                 }`}
               >
                 English
@@ -175,8 +185,9 @@ export default function ProfileSettings() {
               <button
                 type="button"
                 onClick={() => setLanguage('bn')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                  language === 'bn' ? 'bg-purpose text-white' : 'text-ink-muted'
+                aria-pressed={language === 'bn'}
+                className={`min-h-[44px] px-4 rounded-full text-caption font-medium transition-colors ${
+                  language === 'bn' ? 'bg-surface-ink text-ink-inverse' : 'text-ink hover:bg-surface-card'
                 }`}
               >
                 বাংলা
@@ -184,6 +195,7 @@ export default function ProfileSettings() {
             </div>
           </div>
 
+          <div className="pt-4 divide-y divide-line">
           <PreferenceToggle
             label={tr(
               'Show profile avatar on Rich Send transfers',
@@ -222,17 +234,22 @@ export default function ProfileSettings() {
             checked={user.preferences.defaultAnonymousDonations}
             onChange={(val) => updatePreferences({ defaultAnonymousDonations: val })}
           />
+          </div>
+          </div>
         </Card>
 
         {/* Security Settings & Anti-Fraud */}
         <Card className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-sky-electric" />
-            <h3 className="text-base font-bold text-ink-primary">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <h3 className="text-title text-ink">
               {tr('Security & Anti-Spoofing Controls', 'নিরাপত্তা ও প্রতারণা প্রতিরোধ ব্যবস্থা')}
             </h3>
           </div>
 
+          <div className="divide-y divide-line">
           <PreferenceToggle
             label={tr(
               '4-Digit MFS PIN Confirmation Required',
@@ -260,19 +277,19 @@ export default function ProfileSettings() {
           />
 
           {/* Active Device Session */}
-          <div className="p-3.5 rounded-2xl bg-canvas/70 border border-white/[0.07] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-liquidity-high/15 border border-liquidity-high/30 flex items-center justify-center text-liquidity-high">
-                <Smartphone className="w-4 h-4" />
+          <div className="pt-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-positive-soft flex items-center justify-center text-positive shrink-0">
+                <Smartphone className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-ink-primary">
+              <div className="min-w-0">
+                <p className="text-body font-medium text-ink">
                   {tr(
                     'Active Prototype Session · Dhaka, BD',
                     'সক্রিয় প্রোটোটাইপ সেশন · ঢাকা, বাংলাদেশ'
                   )}
                 </p>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-caption text-ink-muted">
                   {tr(
                     'Browser Client State · Zero External Server Storage',
                     'ব্রাউজার ক্লায়েন্ট স্টেট · কোনো বাহ্যিক সার্ভারে তথ্য জমা হয় না'
@@ -284,12 +301,13 @@ export default function ProfileSettings() {
               {tr('Active', 'সক্রিয়')}
             </Badge>
           </div>
+          </div>
 
           {/* Anti-Fraud Notice */}
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex items-start gap-2.5 text-xs">
-            <ShieldAlert className="w-4 h-4 text-liquidity-medium shrink-0 mt-0.5" />
-            <p className="text-amber-100/90 leading-relaxed">
-              <strong>{tr('Anti-Fraud Reminder:', 'প্রতারণা সতর্কবার্তা:')}</strong>{' '}
+          <div className="p-3.5 rounded-row bg-caution-soft flex items-start gap-2.5 text-caption">
+            <ShieldAlert className="w-4 h-4 text-caution shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-caution">
+              <strong className="font-semibold">{tr('Anti-Fraud Reminder:', 'প্রতারণা সতর্কবার্তা:')}</strong>{' '}
               {tr(
                 'PurposePay agents and support never ask for your PIN or OTP. Always verify incoming transfers via official In-App Receipts, never SMS text alone.',
                 'পারপাস-পে এজেন্ট বা কাস্টমার কেয়ার কখনো আপনার পিন বা ওটিপি জানতে চায় না। প্রাপ্ত টাকা সর্বদা অফিশিয়াল ইন-অ্যাপ রসিদের মাধ্যমে নিশ্চিত করুন, শুধুমাত্র SMS দেখে নয়।'
@@ -301,15 +319,15 @@ export default function ProfileSettings() {
 
       {/* Complete Personal & Purpose Transaction History */}
       <Card className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-ink-primary">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-title text-ink">
               {tr(
                 'Complete Personal & Purpose Transaction History',
                 'সম্পূর্ণ পার্সোনাল ও পারপাস লেনদেন ইতিহাস'
               )}
             </h3>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <p className="text-caption text-ink-muted mt-0.5">
               {tr(
                 'Select any transaction to open its verifiable In-App Receipt',
                 'যেকোনো লেনদেনে ক্লিক করে যাচাইযোগ্য ইন-অ্যাপ রসিদ দেখুন'
@@ -317,7 +335,7 @@ export default function ProfileSettings() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {[
               { id: 'ALL', label: tr('All', 'সব') },
               { id: 'PERSONAL', label: tr('Personal', 'পার্সোনাল') },
@@ -328,10 +346,11 @@ export default function ProfileSettings() {
                 key={tab.id}
                 type="button"
                 onClick={() => setHistoryFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                aria-pressed={historyFilter === tab.id}
+                className={`min-h-[44px] px-4 rounded-full text-caption font-medium border transition-colors ${
                   historyFilter === tab.id
-                    ? 'bg-purpose text-white border-purpose-light'
-                    : 'bg-canvas text-ink-muted hover:text-ink-primary border-white/10'
+                    ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                    : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
                 }`}
               >
                 {tab.label}
