@@ -1,6 +1,17 @@
 import React from 'react';
 
-export function PurposePayLogo({ size = 36, showWordmark = true, compact = false, lang = 'en' }) {
+/*
+ * PurposePay brand marks (the user's own brand — the Figma file's "Splitty" logo is NOT used).
+ * Recoloured to the new palette. tone="light" for cream/orange backgrounds, tone="dark" for the dark rail.
+ */
+export function PurposePayLogo({
+  size = 36,
+  showWordmark = true,
+  compact = false,
+  lang = 'en',
+  tone = 'light',
+}) {
+  const onDark = tone === 'dark';
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <svg
@@ -12,62 +23,37 @@ export function PurposePayLogo({ size = 36, showWordmark = true, compact = false
         className="shrink-0"
         aria-hidden="true"
       >
-        <rect width="48" height="48" rx="13" fill="#131829" />
-        <rect
-          x="1"
-          y="1"
-          width="46"
-          height="46"
-          rx="12"
-          stroke="url(#pp_border_grad)"
-          strokeOpacity="0.6"
-        />
+        <rect width="48" height="48" rx="14" fill={onDark ? '#FE754D' : '#1E1E1E'} />
         <path
           d="M15 34V14H25.5C29.9183 14 33.5 17.5817 33.5 22C33.5 26.4183 29.9183 30 25.5 30H20.5V34H15Z"
-          fill="url(#pp_violet_grad)"
+          fill={onDark ? '#1E1E1E' : '#FFFFFF'}
         />
         <path
           d="M20.5 18.8V25.2H25.2C26.9673 25.2 28.4 23.7673 28.4 22C28.4 20.2327 26.9673 18.8 25.2 18.8H20.5Z"
-          fill="#131829"
+          fill={onDark ? '#FE754D' : '#1E1E1E'}
         />
-        <circle cx="31" cy="31.5" r="6.5" fill="#090B14" />
-        <circle cx="31" cy="31.5" r="5.2" fill="#38BDF8" />
+        <circle cx="31" cy="31.5" r="6.5" fill={onDark ? '#FE754D' : '#1E1E1E'} />
+        <circle cx="31" cy="31.5" r="5.2" fill="#CEFFD0" />
         <path
           d="M28.8 31.5L30.3 33L33.4 29.9"
-          stroke="#090B14"
+          stroke="#027B26"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <defs>
-          <linearGradient id="pp_violet_grad" x1="15" y1="14" x2="33.5" y2="34" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#A78BFA" />
-            <stop offset="1" stopColor="#7C3AED" />
-          </linearGradient>
-          <linearGradient id="pp_border_grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#8B5CF6" />
-            <stop offset="1" stopColor="#38BDF8" />
-          </linearGradient>
-        </defs>
       </svg>
 
       {showWordmark && (
         <div className="flex flex-col leading-none">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold tracking-tight text-ink-primary text-lg">
-              {lang === 'bn' ? (
-                <>
-                  পারপাস<span className="text-purpose-light">পে</span>
-                </>
-              ) : (
-                <>
-                  Purpose<span className="text-purpose-light">Pay</span>
-                </>
-              )}
-            </span>
-          </div>
+          <span
+            className={`font-semibold text-[18px] leading-6 ${onDark ? 'text-ink-inverse' : 'text-ink'}`}
+          >
+            {lang === 'bn' ? 'পারপাসপে' : 'PurposePay'}
+          </span>
           {!compact && (
-            <span className="text-[10px] font-medium tracking-wider uppercase text-ink-muted mt-0.5">
+            <span
+              className={`text-micro mt-0.5 ${onDark ? 'text-ink-inverse/60' : 'text-ink/70'}`}
+            >
               {lang === 'bn' ? 'আস্থা ও তারল্য স্তর' : 'Trust & Liquidity Layer'}
             </span>
           )}
@@ -77,6 +63,7 @@ export function PurposePayLogo({ size = 36, showWordmark = true, compact = false
   );
 }
 
+/* Initials avatar — placeholder for user photos (design avatar photos are NOT reused). */
 export function UserAvatar({ name = 'User', color = 'violet', size = 'md', verified = false }) {
   const initials = name
     .split(' ')
@@ -86,24 +73,24 @@ export function UserAvatar({ name = 'User', color = 'violet', size = 'md', verif
     .join('');
 
   const palettes = {
-    violet: 'from-purpose/30 to-purpose-dark/40 text-purpose-light border-purpose/40',
-    sky: 'from-sky-electric/25 to-blue-600/30 text-sky-electric border-sky-electric/40',
-    emerald: 'from-liquidity-high/25 to-emerald-700/30 text-liquidity-high border-liquidity-high/40',
-    amber: 'from-liquidity-medium/25 to-amber-700/30 text-liquidity-medium border-liquidity-medium/40',
-    slate: 'from-slate-700/60 to-slate-800/80 text-slate-200 border-white/10',
+    violet: 'bg-brand-soft text-brand-ink',
+    sky: 'bg-surface-sunken text-ink',
+    emerald: 'bg-positive-soft text-positive',
+    amber: 'bg-caution-soft text-caution',
+    slate: 'bg-surface-dark text-ink-inverse',
   };
 
   const sizes = {
-    sm: 'w-8 h-8 text-xs rounded-lg',
-    md: 'w-10 h-10 text-sm rounded-xl',
-    lg: 'w-12 h-12 text-base rounded-2xl',
-    xl: 'w-16 h-16 text-xl rounded-2xl',
+    sm: 'w-8 h-8 text-micro',
+    md: 'w-10 h-10 text-caption',
+    lg: 'w-12 h-12 text-body',
+    xl: 'w-16 h-16 text-title',
   };
 
   return (
     <div className="relative inline-flex shrink-0">
       <div
-        className={`bg-gradient-to-br border flex items-center justify-center font-bold tracking-tight ${
+        className={`rounded-full flex items-center justify-center font-semibold ${
           palettes[color] || palettes.violet
         } ${sizes[size] || sizes.md}`}
       >
@@ -112,9 +99,9 @@ export function UserAvatar({ name = 'User', color = 'violet', size = 'md', verif
       {verified && (
         <span
           title="KYC Verified"
-          className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-liquidity-high text-canvas flex items-center justify-center ring-2 ring-canvas"
+          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-positive text-ink-inverse flex items-center justify-center ring-2 ring-surface-card"
         >
-          <svg viewBox="0 0 16 16" className="w-2.5 h-2.5" fill="none">
+          <svg viewBox="0 0 16 16" className="w-2.5 h-2.5" fill="none" aria-hidden="true">
             <path
               d="M3.5 8.2L6.5 11.2L12.5 5.2"
               stroke="currentColor"
@@ -129,7 +116,7 @@ export function UserAvatar({ name = 'User', color = 'violet', size = 'md', verif
   );
 }
 
-export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 136 }) {
+export function StylizedQRCode({ code = 'PP-849201', accent = '#FE754D', size = 136 }) {
   const seed = code.split('').reduce((acc, ch, idx) => acc + ch.charCodeAt(0) * (idx + 3), 17);
   const cells = [];
   const grid = 13;
@@ -155,7 +142,7 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 
 
   return (
     <div
-      className="p-3 rounded-2xl bg-[#0B0F1C] border border-white/10 inline-flex items-center justify-center shadow-inner"
+      className="p-3 rounded-card bg-surface-card shadow-card inline-flex items-center justify-center"
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 100 100" className="w-full h-full" aria-label={`QR Code for ${code}`}>
@@ -171,7 +158,7 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 
               width={unit * 3.5}
               height={unit * 3.5}
               rx="3.5"
-              stroke={accent}
+              stroke="#1E1E1E"
               strokeWidth="2.6"
               fill="none"
             />
@@ -181,7 +168,7 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 
               width={unit * 1.6}
               height={unit * 1.6}
               rx="1.8"
-              fill="#F8FAFC"
+              fill={accent}
             />
           </g>
         ))}
@@ -194,7 +181,7 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#38BDF8', size = 
             width={unit - 1.8}
             height={unit - 1.8}
             rx="1.4"
-            fill={(r + c) % 4 === 0 ? accent : '#E2E8F0'}
+            fill={(r + c) % 4 === 0 ? accent : '#1E1E1E'}
           />
         ))}
       </svg>

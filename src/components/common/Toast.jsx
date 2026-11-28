@@ -8,15 +8,15 @@ export default function ToastViewport() {
   if (!toasts.length) return null;
 
   const iconMap = {
-    success: <CheckCircle2 className="w-4 h-4 text-liquidity-high shrink-0 mt-0.5" />,
-    info: <Info className="w-4 h-4 text-sky-electric shrink-0 mt-0.5" />,
-    warning: <AlertTriangle className="w-4 h-4 text-liquidity-medium shrink-0 mt-0.5" />,
+    success: <CheckCircle2 className="w-4 h-4 text-positive shrink-0 mt-0.5" />,
+    info: <Info className="w-4 h-4 text-ink shrink-0 mt-0.5" />,
+    warning: <AlertTriangle className="w-4 h-4 text-caution shrink-0 mt-0.5" />,
   };
 
-  const borderMap = {
-    success: 'border-liquidity-high/35',
-    info: 'border-sky-electric/35',
-    warning: 'border-liquidity-medium/35',
+  const accentMap = {
+    success: 'bg-positive-soft',
+    info: 'bg-surface-sunken',
+    warning: 'bg-caution-soft',
   };
 
   return (
@@ -27,26 +27,30 @@ export default function ToastViewport() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`pointer-events-auto bg-[#13192B]/95 backdrop-blur-md border ${
-            borderMap[toast.variant] || 'border-white/15'
-          } rounded-2xl p-3.5 shadow-2xl flex items-start gap-3`}
+          className="pointer-events-auto bg-surface-card text-ink rounded-card p-3.5 shadow-raised flex items-start gap-3"
         >
-          {iconMap[toast.variant] || iconMap.success}
+          <span
+            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              accentMap[toast.variant] || accentMap.success
+            }`}
+          >
+            {iconMap[toast.variant] || iconMap.success}
+          </span>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-ink-primary">
+            <p className="text-body font-medium text-ink">
               {tr(toast.title, toast.titleBn)}
             </p>
-            <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+            <p className="text-caption text-ink-muted mt-0.5">
               {tr(toast.message, toast.messageBn)}
             </p>
           </div>
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
-            className="p-1 rounded-lg text-ink-muted hover:text-ink-primary"
+            className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-sunken"
             aria-label={tr('Dismiss notification', 'বার্তা বন্ধ করুন')}
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       ))}

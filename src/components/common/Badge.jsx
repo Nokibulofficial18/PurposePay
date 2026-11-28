@@ -1,5 +1,10 @@
 import React from 'react';
 
+/*
+ * Status pill. Variant names are kept for existing call-sites and mapped to the design's pairs:
+ * emerald → "You are owed" (green), rose → "You owe" (red), neutral → "Settled up" (cream),
+ * amber/demo → caution (derived), purpose → brand tint, sky → dark chip.
+ */
 export default function Badge({
   children,
   variant = 'neutral',
@@ -8,36 +13,34 @@ export default function Badge({
   className = '',
 }) {
   const variants = {
-    purpose: 'bg-purpose/15 text-purpose-light border-purpose/30',
-    sky: 'bg-sky-electric/15 text-sky-electric border-sky-electric/30',
-    emerald: 'bg-liquidity-high/15 text-liquidity-high border-liquidity-high/30',
-    amber: 'bg-liquidity-medium/15 text-liquidity-medium border-liquidity-medium/30',
-    rose: 'bg-liquidity-low/15 text-liquidity-low border-liquidity-low/30',
-    neutral: 'bg-white/[0.05] text-ink-muted border-white/10',
-    demo: 'bg-amber-500/10 text-amber-300 border-amber-400/25',
+    purpose: 'bg-brand-soft text-brand-ink',
+    sky: 'bg-surface-ink text-ink-inverse',
+    emerald: 'bg-positive-soft text-positive',
+    amber: 'bg-caution-soft text-caution',
+    rose: 'bg-negative-soft text-negative',
+    neutral: 'bg-settled-soft text-settled',
+    demo: 'bg-caution-soft text-caution',
   };
 
   const dotColors = {
-    purpose: 'bg-purpose-light',
-    sky: 'bg-sky-electric',
-    emerald: 'bg-liquidity-high',
-    amber: 'bg-liquidity-medium',
-    rose: 'bg-liquidity-low',
-    neutral: 'bg-ink-muted',
-    demo: 'bg-amber-400',
+    purpose: 'bg-brand-ink',
+    sky: 'bg-ink-inverse',
+    emerald: 'bg-positive',
+    amber: 'bg-caution',
+    rose: 'bg-negative',
+    neutral: 'bg-settled',
+    demo: 'bg-caution',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide border whitespace-nowrap ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-micro font-medium whitespace-nowrap ${
         variants[variant] || variants.neutral
       } ${className}`}
     >
       {dot && (
         <span
-          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-            dotColors[variant] || dotColors.neutral
-          }`}
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[variant] || dotColors.neutral}`}
         />
       )}
       {icon && <span className="shrink-0">{icon}</span>}

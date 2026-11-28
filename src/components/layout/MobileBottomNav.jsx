@@ -1,19 +1,14 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  MapPin,
-  Send,
-  HeartHandshake,
-  FileSpreadsheet,
-} from 'lucide-react';
+import { Home, MapPin, Send, HeartHandshake, FileSpreadsheet } from 'lucide-react';
 import { usePurposePay } from '../../context/PurposePayContext';
 
+/* Floating dark pill nav with the orange circular primary action (design: bottom of every frame). */
 export default function MobileBottomNav() {
   const { language, activeReservation } = usePurposePay();
 
   const items = [
-    { to: '/', label: language === 'bn' ? 'হোম' : 'Home', icon: LayoutDashboard, end: true },
+    { to: '/', label: language === 'bn' ? 'হোম' : 'Home', icon: Home, end: true },
     {
       to: '/agents',
       label: language === 'bn' ? 'এজেন্ট' : 'Agents',
@@ -28,50 +23,36 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D1322]/95 backdrop-blur-xl border-t border-white/[0.09] px-2 py-1.5 shadow-[0_-10px_30px_rgba(0,0,0,0.55)]"
+      className="lg:hidden fixed bottom-4 inset-x-4 z-40 mx-auto max-w-[340px] h-16 px-2 rounded-full bg-surface-dark-2 shadow-float"
     >
-      <div className="grid grid-cols-5 items-center max-w-md mx-auto">
+      <ul className="h-full flex items-center justify-between">
         {items.map(({ to, label, icon: Icon, end, primary, dot }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              `relative flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
-                isActive ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <div
-                  className={`relative flex items-center justify-center transition-all ${
-                    primary
-                      ? isActive
-                        ? 'w-11 h-8 rounded-2xl bg-gradient-to-br from-purpose-light to-purpose-dark text-white shadow-purpose-glow'
-                        : 'w-11 h-8 rounded-2xl bg-purpose/20 text-purpose-light border border-purpose/35'
-                      : isActive
-                      ? 'w-9 h-7 rounded-xl bg-white/[0.09] text-purpose-light'
-                      : 'w-9 h-7 rounded-xl'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {dot && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-sky-electric ring-2 ring-[#0D1322] animate-pulse" />
-                  )}
-                </div>
-                <span
-                  className={`text-[10px] font-semibold mt-0.5 truncate max-w-[64px] ${
-                    isActive ? 'text-white' : ''
-                  }`}
-                >
-                  {label}
-                </span>
-              </>
-            )}
-          </NavLink>
+          <li key={to}>
+            <NavLink
+              to={to}
+              end={end}
+              title={label}
+              className={({ isActive }) =>
+                `relative flex items-center justify-center rounded-full transition-colors focus-visible:outline-white ${
+                  primary
+                    ? `w-[52px] h-[52px] bg-brand text-ink-inverse shadow-fab hover:bg-brand-hover ${
+                        isActive ? 'ring-2 ring-white/80' : ''
+                      }`
+                    : isActive
+                    ? 'w-12 h-12 bg-white/[0.16] text-ink-inverse'
+                    : 'w-12 h-12 text-white/70 hover:text-ink-inverse hover:bg-white/[0.08]'
+                }`
+              }
+            >
+              <Icon className={primary ? 'w-6 h-6' : 'w-5 h-5'} strokeWidth={primary ? 2.25 : 2} aria-hidden="true" />
+              <span className="sr-only">{label}</span>
+              {dot && (
+                <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-surface-dark-2" />
+              )}
+            </NavLink>
+          </li>
         ))}
-      </div>
+      </ul>
     </nav>
   );
 }

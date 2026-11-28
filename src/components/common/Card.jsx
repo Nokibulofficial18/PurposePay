@@ -1,12 +1,24 @@
 import React from 'react';
 
+/*
+ * tone="light" (default) = white bill card from the design.
+ * tone="dark"  = dark summary card ("You Owe" / "Owes you").
+ * tone="cream" = cream sheet surface.
+ */
 export default function Card({
   children,
   className = '',
-  padding = 'p-5 sm:p-6',
+  padding = 'p-4 sm:p-5',
   interactive = false,
+  tone = 'light',
   onClick,
 }) {
+  const tones = {
+    light: 'bg-surface-card text-ink shadow-card',
+    dark: 'bg-stat-card text-ink-inverse',
+    cream: 'bg-surface-canvas text-ink',
+  };
+
   return (
     <div
       onClick={onClick}
@@ -22,10 +34,8 @@ export default function Card({
             }
           : undefined
       }
-      className={`surface-elevated rounded-2xl ${padding} ${
-        interactive
-          ? 'transition-all duration-200 hover:-translate-y-0.5 hover:border-white/15 cursor-pointer'
-          : ''
+      className={`rounded-card ${tones[tone] || tones.light} ${padding} ${
+        interactive ? 'transition-shadow duration-200 hover:shadow-raised cursor-pointer' : ''
       } ${className}`}
     >
       {children}
