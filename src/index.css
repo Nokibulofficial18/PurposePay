@@ -6,12 +6,12 @@
   :root {
     color-scheme: light;
     --dur-fast: 140ms;
-    --dur-exit: 165ms;
-    --dur-state: 230ms;
-    --dur-reposition: 280ms;
-    --dur-panel: 290ms;
-    --dur-enter: 290ms;
-    --stagger-step: 38ms;
+    --dur-exit: 160ms;
+    --dur-state: 220ms;
+    --dur-reposition: 260ms;
+    --dur-panel: 280ms;
+    --dur-enter: 260ms;
+    --stagger-step: 36ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-in: cubic-bezier(0.32, 0, 0.67, 0);
     --sat: env(safe-area-inset-top, 0px);
@@ -25,10 +25,10 @@
 
   html,
   body {
-    background-color: #f5f1e8;
-    color: #1e1e1e;
+    background-color: #f7f4ee;
+    color: #1f1b16;
     font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.5;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
@@ -39,15 +39,15 @@
   html[lang='bn'],
   html[lang='bn'] body {
     font-family: 'Noto Sans Bengali', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    line-height: 1.62;
+    line-height: 1.65;
   }
 
-  /* Ensure Bengali vowel marks above and below the baseline never clip */
+  /* Generous vertical clearance so Bengali vowel marks (কার) and conjuncts never clip */
   html[lang='bn'] h1,
   html[lang='bn'] h2,
   html[lang='bn'] h3,
   html[lang='bn'] h4 {
-    line-height: 1.42;
+    line-height: 1.44;
   }
 
   html[lang='bn'] p,
@@ -55,11 +55,14 @@
   html[lang='bn'] label,
   html[lang='bn'] input,
   html[lang='bn'] select,
-  html[lang='bn'] textarea {
+  html[lang='bn'] textarea,
+  html[lang='bn'] button,
+  html[lang='bn'] td,
+  html[lang='bn'] th {
     line-height: 1.62;
   }
 
-  /* Keep form controls >= 16px on mobile so iOS Safari never auto-zooms on focus */
+  /* Prevent iOS auto-zoom on form controls */
   @media (max-width: 639px) {
     input:not([type='checkbox']):not([type='radio']),
     select,
@@ -69,7 +72,7 @@
   }
 
   * {
-    border-color: rgba(30, 30, 30, 0.08);
+    border-color: rgba(31, 27, 22, 0.09);
   }
 
   button,
@@ -83,7 +86,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #1e1e1e;
+    outline: 2px solid #171717;
     outline-offset: 2px;
   }
 }
@@ -95,7 +98,7 @@
   }
 
   .pt-safe {
-    padding-top: max(0.625rem, env(safe-area-inset-top, 0px));
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
   }
 
   .pb-safe-sheet {
@@ -103,51 +106,49 @@
   }
 
   .bottom-safe-nav {
-    bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
   }
 
   .pb-safe-main {
-    padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .hero-balance {
     font-size: 32px;
-    line-height: 1.2;
-    font-weight: 700;
+    line-height: 1.16;
+    font-weight: 600;
     letter-spacing: -0.02em;
-  }
-
-  @media (min-width: 380px) {
-    .hero-balance {
-      font-size: 35px;
-    }
   }
 
   @media (min-width: 640px) {
     .hero-balance {
-      font-size: 40px;
-      line-height: 1.18;
+      font-size: 38px;
+      line-height: 1.12;
     }
   }
 
   .page-heading {
     font-size: 24px;
-    line-height: 1.28;
-    font-weight: 700;
+    line-height: 1.26;
+    font-weight: 600;
     letter-spacing: -0.015em;
-  }
-
-  @media (min-width: 380px) {
-    .page-heading {
-      font-size: 26px;
-    }
   }
 
   @media (min-width: 640px) {
     .page-heading {
-      font-size: 30px;
-      line-height: 1.26;
+      font-size: 28px;
+      line-height: 1.22;
     }
+  }
+
+  html[lang='bn'] .page-heading {
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  html[lang='bn'] .hero-balance {
+    letter-spacing: 0;
+    line-height: 1.3;
   }
 
   /* Smooth height accordion using CSS grid 0fr -> 1fr */
@@ -174,7 +175,6 @@
     transition:
       transform var(--dur-fast) var(--ease-out),
       background-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out),
       border-color var(--dur-fast) var(--ease-out);
   }
@@ -191,11 +191,10 @@
     scrollbar-width: none;
   }
 
-  /* Sequenced route entrance choreography (plays once when route enters; never replays on state updates) */
   @keyframes stageRiseIn {
     0% {
       opacity: 0;
-      transform: translate3d(0, 10px, 0);
+      transform: translate3d(0, 8px, 0);
     }
     100% {
       opacity: 1;
@@ -208,25 +207,24 @@
   }
 
   .route-stage[data-entering='true'] [data-stage='controls'] {
-    animation: stageRiseIn var(--dur-enter) var(--ease-out) 45ms both;
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 40ms both;
   }
 
   .route-stage[data-entering='true'] [data-stage='map'],
   .route-stage[data-entering='true'] [data-stage='primary'] {
-    animation: stageRiseIn var(--dur-enter) var(--ease-out) 85ms both;
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 80ms both;
   }
 
   .route-stage[data-entering='true'] [data-stage='secondary'] {
-    animation: stageRiseIn var(--dur-enter) var(--ease-out) 125ms both;
+    animation: stageRiseIn var(--dur-enter) var(--ease-out) 120ms both;
   }
 
   .route-stage[data-entering='true'] [data-stagger-item] {
     animation: stageRiseIn var(--dur-enter) var(--ease-out)
-      calc(115ms + var(--stagger-idx, 0) * var(--stagger-step)) both;
+      calc(100ms + var(--stagger-idx, 0) * var(--stagger-step)) both;
   }
 }
 
-/* Respect prefers-reduced-motion: spatial movement becomes instant while visible state feedback stays clear */
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-slide-forward,
@@ -234,7 +232,6 @@
   .animate-sheet-up,
   .animate-dialog-in,
   .animate-drawer-right,
-  .animate-dash-flow,
   .animate-check-draw,
   .animate-pop-once,
   .animate-ping,
@@ -266,14 +263,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f5f1e8;
+  background: #f7f4ee;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(30, 30, 30, 0.2);
+  background: rgba(31, 27, 22, 0.18);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(30, 30, 30, 0.35);
+  background: rgba(31, 27, 22, 0.32);
 }

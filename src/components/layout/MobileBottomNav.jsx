@@ -4,10 +4,9 @@ import { Home, MapPin, Send, HeartHandshake, FileSpreadsheet } from 'lucide-reac
 import { usePurposePay } from '../../context/PurposePayContext';
 
 /*
- * Ergonomic thumb-zone mobile navigation:
- * - Respects iOS/Android bottom home-indicator safe area (bottom-safe-nav).
- * - Pairs icons with crisp 10.5px labels so every destination is unmistakable on phones.
- * - Center orange Send button stands out as the primary thumb action.
+ * Quiet Graphite Mobile Bottom Navigation:
+ * - 44px+ touch targets for every tab, 16px line icons, sentence-case labels.
+ * - Respects bottom safe area without oversized floating shadows or glowing FABs.
  */
 export default function MobileBottomNav() {
   const { language, activeReservation } = usePurposePay();
@@ -20,7 +19,7 @@ export default function MobileBottomNav() {
       icon: MapPin,
       dot: Boolean(activeReservation),
     },
-    { to: '/send', label: language === 'bn' ? 'পাঠান' : 'Send', icon: Send, primary: true },
+    { to: '/send', label: language === 'bn' ? 'পাঠান' : 'Send', icon: Send },
     {
       to: '/campaigns',
       label: language === 'bn' ? 'ক্যাম্পেইন' : 'Campaigns',
@@ -32,40 +31,36 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="lg:hidden fixed bottom-safe-nav inset-x-3 z-40 mx-auto max-w-[392px] h-[64px] px-1.5 rounded-full bg-surface-dark-2/95 backdrop-blur-md shadow-float"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-dark border-t border-white/[0.08] pb-[env(safe-area-inset-bottom,0px)]"
     >
-      <ul className="h-full grid grid-cols-5 items-center">
-        {items.map(({ to, label, icon: Icon, end, primary, dot }) => (
+      <ul className="h-[60px] px-2 grid grid-cols-5 items-center max-w-lg mx-auto">
+        {items.map(({ to, label, icon: Icon, end, dot }) => (
           <li key={to} className="flex justify-center">
             <NavLink
               to={to}
               end={end}
               className={({ isActive }) =>
-                primary
-                  ? `press-scale relative flex flex-col items-center justify-center w-[52px] h-[52px] rounded-full bg-brand text-ink shadow-fab hover:bg-brand-hover focus-visible:outline-white ${
-                      isActive ? 'ring-2 ring-white/90' : ''
-                    }`
-                  : `press-scale relative flex flex-col items-center justify-center min-w-[56px] h-[50px] px-1.5 rounded-full transition-colors focus-visible:outline-white ${
-                      isActive
-                        ? 'bg-white/[0.15] text-ink-inverse'
-                        : 'text-white/70 hover:text-ink-inverse'
-                    }`
+                `press-scale relative flex flex-col items-center justify-center min-w-[52px] min-h-[44px] px-1.5 rounded-btn transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+                  isActive
+                    ? 'bg-[#232325] text-[#EDEDED] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                    : 'text-[#85858B] hover:text-[#EDEDED]'
+                }`
               }
             >
-              <Icon
-                className={primary ? 'w-5 h-5' : 'w-[18px] h-[18px]'}
-                strokeWidth={primary ? 2.3 : 2}
-                aria-hidden="true"
-              />
-              <span
-                className={`mt-0.5 text-[10.5px] leading-tight font-medium truncate max-w-[64px] ${
-                  primary ? 'font-semibold text-ink' : ''
-                }`}
-              >
-                {label}
-              </span>
-              {dot && (
-                <span className="absolute top-1.5 right-2.5 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-surface-dark-2" />
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`w-4 h-4 ${isActive ? 'text-brand-mid' : ''}`}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <span className="mt-1 text-[11px] leading-tight font-medium truncate max-w-[64px]">
+                    {label}
+                  </span>
+                  {dot && (
+                    <span className="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-brand" />
+                  )}
+                </>
               )}
             </NavLink>
           </li>

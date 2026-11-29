@@ -353,74 +353,111 @@ export default function AgentFinder() {
       {/* Confirmed Reservation Hold Banner (rendered ONLY after reservation flow succeeds) */}
       <ActiveReservationBanner />
 
-      {/* 1. Top Filters: Amount + Location + Secondary Filters */}
+      {/* 1. One Compact Filter Row: Amount + Area + Filters Toggle */}
       <div data-stage="controls">
-        <Card padding="p-4 sm:p-5" className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-          {/* How much cash do you need? */}
-          <div className="md:col-span-6">
-            <label
-              htmlFor="cashout-need-input"
-              className="block text-body font-semibold text-ink mb-1.5"
-            >
-              {tr('How much cash do you need?', 'আপনার কত টাকা ক্যাশ প্রয়োজন?')}
-            </label>
-            <div className="relative">
-              <span
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-title font-semibold text-brand-ink select-none"
-                aria-hidden="true"
+        <Card padding="p-4" className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div className="md:col-span-4">
+              <label
+                htmlFor="cashout-need-input"
+                className="block text-caption font-medium text-ink mb-1"
               >
-                ৳
-              </span>
-              <input
-                ref={amountInputRef}
-                id="cashout-need-input"
-                type="number"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                enterKeyHint="search"
-                min="0"
-                step="500"
-                value={minPayoutAmount}
-                onChange={(e) => setMinPayoutAmount(e.target.value)}
-                placeholder={tr('Enter amount (e.g. 10000)', 'টাকার পরিমাণ লিখুন (যেমন ১০০০০)')}
-                className="w-full min-h-[48px] pl-10 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-semibold text-ink placeholder:text-ink-muted placeholder:font-normal num-tabular"
-              />
+                {tr('Amount needed', 'প্রয়োজনীয় ক্যাশ')}
+              </label>
+              <div className="relative">
+                <span
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-body font-semibold text-brand-ink select-none"
+                  aria-hidden="true"
+                >
+                  ৳
+                </span>
+                <input
+                  ref={amountInputRef}
+                  id="cashout-need-input"
+                  type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  enterKeyHint="search"
+                  min="0"
+                  step="500"
+                  value={minPayoutAmount}
+                  onChange={(e) => setMinPayoutAmount(e.target.value)}
+                  placeholder={tr('e.g. 10000', 'যেমন ১০০০০')}
+                  className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-2 rounded-btn bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body font-medium text-ink placeholder:text-ink-subtle placeholder:font-normal num-tabular"
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Location or shop name */}
-          <div className="md:col-span-6">
-            <label
-              htmlFor="agent-location-input"
-              className="block text-body font-medium text-ink mb-1.5"
-            >
-              {tr('Location or shop name', 'এলাকা বা দোকানের নাম')}
-            </label>
-            <div className="relative">
-              <MapPin
-                className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="agent-location-input"
-                type="search"
-                enterKeyHint="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={tr(
-                  'Mohakhali, Badda, Niketan, shop name...',
-                  'মহাখালী, বাড্ডা, নিকেতন বা দোকানের নাম...'
+            <div className="md:col-span-5">
+              <label
+                htmlFor="agent-location-input"
+                className="block text-caption font-medium text-ink mb-1"
+              >
+                {tr('Area or shop name', 'এলাকা বা দোকানের নাম')}
+              </label>
+              <div className="relative">
+                <MapPin
+                  className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <input
+                  id="agent-location-input"
+                  type="search"
+                  enterKeyHint="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={tr(
+                    'Mohakhali, Badda, Niketan...',
+                    'মহাখালী, বাড্ডা, নিকেতন...'
+                  )}
+                  className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-2 rounded-btn bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-subtle"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-3 flex items-center justify-end gap-2">
+              {hasAnyActiveFilter && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="press-scale inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 rounded-btn text-caption font-medium text-ink-muted hover:text-ink hover:bg-surface-sunken"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <span>{tr('Reset', 'রিসেট')}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+                className={`press-scale flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-btn text-caption font-medium border ${
+                  filtersOpen || activeSecondaryFiltersCount > 0
+                    ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                    : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                <span>{tr('Filters', 'ফিল্টার')}</span>
+                {activeSecondaryFiltersCount > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[11px] font-medium flex items-center justify-center num-tabular">
+                    {bnNum(activeSecondaryFiltersCount)}
+                  </span>
                 )}
-                className="w-full min-h-[48px] pl-10 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
-              />
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-fast ${
+                    filtersOpen ? 'rotate-180' : ''
+                  }`}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
           </div>
-        </div>
 
-        {/* Quick Cash Chips + Secondary "Filters" Toggle */}
-        <div className="space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
-          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Quick Cash Chips */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {QUICK_CASH_AMOUNTS.map((amt) => {
               const active = Number(minPayoutAmount) === amt;
               return (
@@ -431,10 +468,10 @@ export default function AgentFinder() {
                     setMinPayoutAmount((prev) => (Number(prev) === amt ? '' : String(amt)))
                   }
                   aria-pressed={active}
-                  className={`press-scale min-h-[40px] px-2 sm:px-3.5 py-1.5 rounded-full text-micro sm:text-caption font-medium border num-tabular ${
+                  className={`press-scale min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-btn text-micro sm:text-caption font-medium border num-tabular ${
                     active
                       ? 'bg-surface-ink text-ink-inverse border-surface-ink'
-                      : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+                      : 'bg-surface-canvas text-ink border-line hover:bg-surface-sunken'
                   }`}
                 >
                   {fmtBDT(amt)}
@@ -442,45 +479,6 @@ export default function AgentFinder() {
               );
             })}
           </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-2">
-            {hasAnyActiveFilter && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="press-scale inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full text-caption font-medium text-ink-muted hover:text-ink hover:bg-surface-sunken"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{tr('Reset', 'রিসেট')}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setFiltersOpen((v) => !v)}
-              aria-expanded={filtersOpen}
-              className={`press-scale inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-caption font-medium border ${
-                filtersOpen || activeSecondaryFiltersCount > 0
-                  ? 'bg-brand-soft text-brand-ink border-brand/30'
-                  : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{tr('Filters', 'ফিল্টার')}</span>
-              {activeSecondaryFiltersCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-surface-ink text-ink-inverse text-micro num-tabular">
-                  {bnNum(activeSecondaryFiltersCount)}
-                </span>
-              )}
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-fast ${
-                  filtersOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </div>
 
         {/* Smoothly Collapsible Secondary Filters */}
         <div className="collapse-grid" data-open={filtersOpen}>
@@ -613,7 +611,7 @@ export default function AgentFinder() {
             data-testid="agent-results-grid"
             items={filteredAgents}
             getKey={(agent) => agent.id}
-            className="grid grid-cols-1 md:grid-cols-2 min-[1376px]:grid-cols-3 gap-4 items-stretch"
+            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
             itemClassName="h-full min-w-0"
             renderItem={(agent) => (
               <AgentCard

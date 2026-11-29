@@ -86,11 +86,11 @@ export default function AgentCard({
           onSelect?.(agent, 'CARD');
         }
       }}
-      className={`press-scale relative h-full flex flex-col overflow-hidden p-4 rounded-card bg-surface-card cursor-pointer transition-shadow duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+      className={`press-scale relative h-full flex flex-col overflow-hidden p-4 rounded-card bg-surface-card border cursor-pointer transition-colors duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
         isSelected
-          ? 'shadow-raised ring-2 ring-surface-ink'
-          : 'shadow-card hover:shadow-raised'
-      } ${isHighlighted ? 'ring-4 ring-brand/60' : ''}`}
+          ? 'border-ink shadow-raised'
+          : 'border-line shadow-card hover:border-line-strong'
+      } ${isHighlighted ? 'ring-2 ring-brand' : ''}`}
     >
       {isSelected && (
         <span

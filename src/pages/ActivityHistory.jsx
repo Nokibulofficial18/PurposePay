@@ -1,75 +1,214 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, TrendingUp, History, ArrowRight } from 'lucide-react';
 import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
+  Search,
+  History,
+  CheckCircle2,
+  Copy,
+  ShieldCheck,
+  ShieldAlert,
+  FileSpreadsheet,
+  Share2,
+} from 'lucide-react';
 import { usePurposePay } from '../context/PurposePayContext';
 import Card from '../components/common/Card';
+import Badge from '../components/common/Badge';
+import Button from '../components/common/Button';
+import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
 import TransactionRow from '../components/wallet/TransactionRow';
-import { FlipGroup } from '../components/common/MotionPrimitives';
-import { usePrefersReducedMotion } from '../hooks/useMotion';
 
-const CHART_PERSONAL = '#1E1E1E';
-const CHART_PURPOSE = '#FE754D';
-const CHART_GRID = 'rgba(30,30,30,0.08)';
-const CHART_TICK = '#636360';
+function getDateGroupLabel(txn, isBn) {
+  const raw = isBn ? txn.timestampBn || txn.timestamp || '' : txn.timestamp || '';
+  if (!raw) return isBn ? 'অন্যান্য' : 'Other';
+  if (raw.includes('·')) return raw.split('·')[0].trim();
+  if (raw.includes(',')) {
+    const parts = raw.split(',');
+    return parts.length >= 2 ? `${parts[0].trim()}, ${parts[1].trim()}` : parts[0].trim();
+  }
+  return raw;
+}
 
-function CustomFlowTooltip({ active, payload, label, fmtBDT }) {
-  if (!active || !payload?.length) return null;
+function InlineReceiptDetails({ transaction, onCopyTxn, onSaveDemo, tr, isBn, fmtBDT }) {
+  if (!transaction) {
+    return (
+      <Card padding="p-6" className="text-center text-caption text-ink-muted">
+        {tr(
+          'Select any transaction from the statement to inspect its receipt, ID, and notes.',
+          'রসিদ, লেনদেন আইডি এবং নোট দেখতে তালিকা থেকে যেকোনো লেনদেন নির্বাচন করুন।'
+        )}
+      </Card>
+    );
+  }
+
+  const isPurpose = transaction.walletType === 'PURPOSE';
+  const isIncoming = transaction.direction === 'IN';
+  const isCashOut = transaction.type === 'CASH_OUT';
+
+  const destinationLabel = isPurpose
+    ? tr(
+        transaction.campaignTitle || 'Purpose campaign',
+        transaction.campaignTitleBn || transaction.campaignTitle || 'পারপাস ক্যাম্পেইন'
+      )
+    : isCashOut
+    ? tr('Agent counter cash-out', 'এজেন্ট কাউন্টার ক্যাশ-আউট')
+    : transaction.recipientVerified === false && transaction.counterparty === 'Unverified recipient'
+    ? isBn
+      ? `পরিচয় যাচাই হয়নি (${transaction.counterpartyPhone})`
+      : `Unverified recipient (${transaction.counterpartyPhone})`
+    : isBn
+    ? `${transaction.counterpartyBn || transaction.counterparty}-এর পার্সোনাল ওয়ালেট`
+    : `${transaction.counterparty}’s personal wallet`;
+
   return (
-    <div className="p-3.5 rounded-row bg-surface-card shadow-raised text-caption text-ink space-y-1.5">
-      <p className="font-semibold text-ink border-b border-line pb-1">{label}</p>
-      {payload.map((entry) => (
-        <div key={entry.dataKey} className="flex items-center justify-between gap-5 num-tabular">
-          <span className="flex items-center gap-1.5 text-ink-muted">
-            <span
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              style={{
-                backgroundColor: entry.dataKey === 'personal' ? CHART_PERSONAL : CHART_PURPOSE,
-              }}
-            />
-            {entry.name}:
-          </span>
-          <span className="font-semibold text-ink">{fmtBDT(entry.value)}</span>
+    <Card
+      key={transaction.id}
+      padding="p-5"
+      data-testid="desktop-inline-receipt"
+      className="space-y-4 animate-page-enter"
+    >
+      <div className="pb-4 border-b border-line flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Badge
+            variant={isPurpose ? 'purpose' : 'emerald'}
+            icon={<CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />}
+          >
+            {tr(transaction.status, transaction.statusBn)}
+          </Badge>
+          <p className="text-display font-semibold text-ink num-tabular mt-2">
+            {isIncoming ? '+' : '−'}
+            {fmtBDT(transaction.amount)}
+          </p>
+          <p className="text-micro text-ink-muted num-tabular mt-0.5">
+            {tr(transaction.timestamp, transaction.timestampBn)}
+          </p>
         </div>
-      ))}
-    </div>
+        <span className="text-micro text-ink-muted shrink-0">
+          {tr('In-app receipt', 'ইন-অ্যাপ রসিদ')}
+        </span>
+      </div>
+
+      <dl className="space-y-2.5 text-caption">
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-ink-muted">{tr('Transaction ID', 'লেনদেন আইডি')}</dt>
+          <dd>
+            <button
+              type="button"
+              onClick={() => onCopyTxn(transaction.txnId)}
+              className="press-scale inline-flex items-center gap-1.5 min-h-[32px] px-2.5 rounded-btn bg-surface-sunken hover:bg-brand-soft font-mono text-micro text-ink num-tabular"
+            >
+              <span>{transaction.txnId}</span>
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          </dd>
+        </div>
+
+        <div className="flex items-start justify-between gap-3">
+          <dt className="text-ink-muted shrink-0">
+            {isIncoming
+              ? tr('Sender', 'প্রেরক')
+              : isCashOut
+              ? tr('Agent', 'এজেন্ট')
+              : tr('Recipient', 'প্রাপক')}
+          </dt>
+          <dd className="font-medium text-ink text-right break-words">
+            {tr(transaction.counterparty, transaction.counterpartyBn)}
+          </dd>
+        </div>
+
+        {!isIncoming && !isCashOut && typeof transaction.recipientVerified === 'boolean' && (
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-ink-muted shrink-0">{tr('Identity', 'পরিচয়')}</dt>
+            <dd>
+              {transaction.recipientVerified ? (
+                <Badge
+                  variant="emerald"
+                  icon={<ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                >
+                  {tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="amber"
+                  icon={<ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                >
+                  {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
+                </Badge>
+              )}
+            </dd>
+          </div>
+        )}
+
+        <div className="flex items-start justify-between gap-3">
+          <dt className="text-ink-muted shrink-0">{tr('Destination', 'গন্তব্য')}</dt>
+          <dd className="font-medium text-brand-ink text-right break-words">{destinationLabel}</dd>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-ink-muted">{tr('Account / ref', 'অ্যাকাউন্ট / রেফারেন্স')}</dt>
+          <dd className="font-mono text-micro text-ink num-tabular text-right">
+            {transaction.counterpartyPhone}
+          </dd>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-ink-muted">{tr('Fee', 'ফি')}</dt>
+          <dd className="font-medium text-positive num-tabular">{tr('৳0', '৳০')}</dd>
+        </div>
+
+        <div className="pt-2.5 border-t border-line">
+          <dt className="text-ink-muted mb-1">{tr('Note / voucher', 'নোট / ভাউচার')}</dt>
+          <dd className="text-ink bg-surface-canvas border border-line p-2.5 rounded-btn break-words">
+            {tr(transaction.note, transaction.noteBn)}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          leftIcon={<Share2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />}
+          onClick={() => onSaveDemo(transaction.txnId)}
+        >
+          {tr('Save voucher', 'রসিদ সংরক্ষণ')}
+        </Button>
+        {isPurpose && (
+          <Link
+            to={transaction.campaignId ? `/ledger/${transaction.campaignId}` : '/ledger'}
+            className="flex-1"
+          >
+            <Button
+              variant="primary"
+              size="sm"
+              fullWidth
+              leftIcon={<FileSpreadsheet className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />}
+            >
+              {tr('Public Ledger', 'পাবলিক লেজার')}
+            </Button>
+          </Link>
+        )}
+      </div>
+    </Card>
   );
 }
 
+/*
+ * Activity Statement:
+ * - Single chronological statement grouped by date; rows show Counterparty, Personal/Purpose/Cash out, and right-aligned signed ৳ amount.
+ * - Long transaction IDs, notes, and voucher metadata live inside the receipt.
+ * - Desktop: selected receipt fills the right-hand column.
+ * - Mobile: selecting a row opens the same receipt as a sheet and restores scroll position on close.
+ */
 export default function ActivityHistory() {
-  const {
-    isBn,
-    t,
-    tr,
-    bnNum,
-    fmtBDT,
-    transactions,
-    weeklyFlow,
-    setActiveReceiptModal,
-  } = usePurposePay();
+  const { isBn, tr, bnNum, fmtBDT, transactions, addToast } = usePurposePay();
 
-  const reducedMotion = usePrefersReducedMotion();
   const [historyFilter, setHistoryFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [animateChartOnce, setAnimateChartOnce] = useState(!reducedMotion);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setAnimateChartOnce(false);
-      return undefined;
-    }
-    const timer = setTimeout(() => setAnimateChartOnce(false), 900);
-    return () => clearTimeout(timer);
-  }, [reducedMotion]);
+  const [selectedTxnId, setSelectedTxnId] = useState(() => transactions[0]?.id || null);
+  const [mobileSheetTxn, setMobileSheetTxn] = useState(null);
+  const savedScrollYRef = useRef(0);
 
   const filteredHistory = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -96,235 +235,208 @@ export default function ActivityHistory() {
     });
   }, [transactions, historyFilter, searchQuery]);
 
-  const flowTotals = useMemo(
-    () =>
-      weeklyFlow.reduce(
-        (acc, d) => ({
-          personal: acc.personal + d.personal,
-          purpose: acc.purpose + d.purpose,
-        }),
-        { personal: 0, purpose: 0 }
-      ),
-    [weeklyFlow]
-  );
+  // Group filtered chronological statement by date
+  const groupedByDate = useMemo(() => {
+    const groups = [];
+    const indexByDate = new Map();
+    filteredHistory.forEach((txn) => {
+      const label = getDateGroupLabel(txn, isBn);
+      if (!indexByDate.has(label)) {
+        indexByDate.set(label, groups.length);
+        groups.push({ label, items: [] });
+      }
+      groups[indexByDate.get(label)].items.push(txn);
+    });
+    return groups;
+  }, [filteredHistory, isBn]);
 
-  const localizedChartData = useMemo(
-    () =>
-      weeklyFlow.map((row) => ({
-        ...row,
-        displayDay: isBn ? row.dayBn || row.day : row.day,
-      })),
-    [weeklyFlow, isBn]
-  );
+  const activeDesktopTxn = useMemo(() => {
+    const found = filteredHistory.find((t) => t.id === selectedTxnId);
+    return found || filteredHistory[0] || null;
+  }, [filteredHistory, selectedTxnId]);
+
+  useEffect(() => {
+    if (!activeDesktopTxn && filteredHistory.length > 0) {
+      setSelectedTxnId(filteredHistory[0].id);
+    }
+  }, [activeDesktopTxn, filteredHistory]);
+
+  const handleSelectRow = (txn) => {
+    setSelectedTxnId(txn.id);
+    const isDesktop =
+      typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1280px)').matches;
+    if (!isDesktop) {
+      savedScrollYRef.current = typeof window !== 'undefined' ? window.scrollY : 0;
+      setMobileSheetTxn(txn);
+    }
+  };
+
+  const handleCloseMobileSheet = () => {
+    const restoreY = savedScrollYRef.current;
+    setMobileSheetTxn(null);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: restoreY, behavior: 'auto' });
+      });
+    });
+  };
+
+  const handleCopyTxn = (txnId) => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(txnId).catch(() => {});
+    }
+    addToast({
+      title: 'Transaction ID copied',
+      titleBn: 'লেনদেন আইডি কপি হয়েছে',
+      message: `${txnId} copied to clipboard.`,
+      messageBn: `${txnId} ক্লিপবোর্ডে কপি হয়েছে।`,
+      variant: 'info',
+    });
+  };
+
+  const handleSaveDemo = (txnId) => {
+    addToast({
+      title: 'Receipt saved (demo)',
+      titleBn: 'রসিদ সংরক্ষিত হয়েছে (ডেমো)',
+      message: `Demo voucher ${txnId}.pdf generated locally.`,
+      messageBn: `ডেমো ভাউচার ${txnId}.pdf লোকালি তৈরি হয়েছে।`,
+      variant: 'success',
+    });
+  };
 
   return (
     <div className="space-y-6 w-full">
       {/* Page Heading */}
       <div data-stage="heading">
-        <h1 className="page-heading text-ink">
-          {tr('Activity & Spending Insights', 'লেনদেন ইতিহাস ও প্রবাহ বিশ্লেষণ')}
-        </h1>
-        <p className="text-caption sm:text-body text-ink-muted mt-1">
+        <h1 className="page-heading text-ink">{tr('Activity', 'লেনদেন ইতিহাস')}</h1>
+        <p className="text-caption text-ink-muted mt-1">
           {tr(
-            'Your chronological transfers, cash-outs, campaign donations, and 7-day flow breakdown.',
-            'আপনার ধারাবাহিক লেনদেন, ক্যাশ-আউট, ক্যাম্পেইন অনুদান এবং ৭ দিনের প্রবাহ বিশ্লেষণ।'
+            'Chronological statement grouped by date. Select any row to inspect its full receipt.',
+            'তারিখ অনুযায়ী ধারাবাহিক বিবরণী। পূর্ণ রসিদ দেখতে যেকোনো সারিতে ক্লিক করুন।'
           )}
         </p>
       </div>
 
-      {/* Wide-Screen 2-Column Layout: Chronological FLIP List (Left 7) + 7-Day Flow Chart (Right 5) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Filters + Search + Chronological FLIP Transaction List */}
-        <div data-stage="primary" className="xl:col-span-7 min-w-0">
-          <Card padding="p-4 sm:p-5" className="space-y-4">
-            <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                {[
-                  {
-                    id: 'ALL',
-                    label: tr(
-                      `All (${transactions.length})`,
-                      `সব (${bnNum(transactions.length)})`
-                    ),
-                  },
-                  { id: 'PERSONAL', label: tr('Personal', 'পার্সোনাল') },
-                  { id: 'PURPOSE', label: tr('Campaigns', 'ক্যাম্পেইন') },
-                  { id: 'CASH_OUT', label: tr('Cash out', 'ক্যাশ আউট') },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setHistoryFilter(tab.id)}
-                    aria-pressed={historyFilter === tab.id}
-                    className={`press-scale shrink-0 min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-full text-caption font-medium border num-tabular ${
-                      historyFilter === tab.id
-                        ? 'bg-surface-ink text-ink-inverse border-surface-ink'
-                        : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full 2xl:w-64 shrink-0">
-                <Search
-                  className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={tr('Search name or note...', 'নাম বা নোট খুঁজুন...')}
-                  aria-label={tr('Search transactions', 'লেনদেন খুঁজুন')}
-                  className="w-full min-h-[44px] pl-10 pr-3.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
-                />
-              </div>
-            </div>
-
-            {filteredHistory.length === 0 ? (
-              <EmptyState
-                icon={<History className="w-6 h-6" aria-hidden="true" />}
-                title={tr('No matching activity', 'কোনো মিলে যাওয়া লেনদেন নেই')}
-                description={tr(
-                  'Try another filter or clear your search term.',
-                  'অন্য একটি ফিল্টার চেষ্টা করুন অথবা সার্চ মুছে ফেলুন।'
-                )}
-                actionLabel={tr('Show all activity', 'সব লেনদেন দেখান')}
-                onAction={() => {
-                  setHistoryFilter('ALL');
-                  setSearchQuery('');
-                }}
-              />
-            ) : (
-              <div className="rounded-row border border-line overflow-hidden">
-                <FlipGroup
-                  data-testid="activity-flip-list"
-                  items={filteredHistory}
-                  getKey={(txn) => txn.id}
-                  className="divide-y divide-line"
-                  renderItem={(txn) => (
-                    <TransactionRow
-                      transaction={txn}
-                      divided
-                      onSelect={(selected) => setActiveReceiptModal(selected)}
-                    />
-                  )}
-                />
-              </div>
-            )}
-          </Card>
+      {/* Filters & Search */}
+      <div
+        data-stage="controls"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            {
+              id: 'ALL',
+              label: tr(`All (${transactions.length})`, `সব (${bnNum(transactions.length)})`),
+            },
+            { id: 'PERSONAL', label: tr('Personal', 'পার্সোনাল') },
+            { id: 'PURPOSE', label: tr('Purpose', 'পারপাস') },
+            { id: 'CASH_OUT', label: tr('Cash out', 'ক্যাশ আউট') },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setHistoryFilter(tab.id)}
+              aria-pressed={historyFilter === tab.id}
+              className={`press-scale shrink-0 min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-btn text-caption font-medium border num-tabular ${
+                historyFilter === tab.id
+                  ? 'bg-surface-ink text-ink-inverse border-surface-ink'
+                  : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* 7-Day Personal vs. Purpose Chart */}
-        <div data-stage="secondary" className="xl:col-span-5 min-w-0">
-          <Card padding="p-4 sm:p-6" className="space-y-4">
-            <div className="space-y-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-brand-ink shrink-0" aria-hidden="true" />
-                  <h2 className="text-title text-ink">{t('cashflowTitle')}</h2>
-                </div>
-                <p className="text-caption text-ink-muted mt-0.5">
-                  {tr(
-                    'Segregated 7-day activity volume across Personal transfers and Purpose campaign contributions.',
-                    'গত ৭ দিনে ব্যক্তিগত লেনদেন ও পারপাস ক্যাম্পেইন অনুদানের পৃথককৃত পরিমাণ।'
-                  )}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-caption num-tabular">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-sunken text-ink-muted">
-                  <span className="w-2.5 h-2.5 rounded-full bg-ink shrink-0" aria-hidden="true" />
-                  {tr('Personal:', 'পার্সোনাল:')}{' '}
-                  <strong className="font-semibold text-ink">{fmtBDT(flowTotals.personal)}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-sunken text-ink-muted">
-                  <span className="w-2.5 h-2.5 rounded-full bg-brand shrink-0" aria-hidden="true" />
-                  {tr('Campaigns:', 'ক্যাম্পেইন:')}{' '}
-                  <strong className="font-semibold text-brand-ink">
-                    {fmtBDT(flowTotals.purpose)}
-                  </strong>
-                </span>
-              </div>
-            </div>
-
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={localizedChartData} barGap={6}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={CHART_GRID} />
-                  <XAxis
-                    dataKey="displayDay"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{
-                      fill: CHART_TICK,
-                      fontSize: 13,
-                      fontWeight: 500,
-                      fontFamily: 'Inter, "Noto Sans Bengali", sans-serif',
-                    }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    width={56}
-                    tick={{
-                      fill: CHART_TICK,
-                      fontSize: 13,
-                      fontFamily: 'Inter, "Noto Sans Bengali", sans-serif',
-                    }}
-                    tickFormatter={(v) =>
-                      isBn ? `৳${bnNum(Math.round(v / 1000))}হা.` : `৳${Math.round(v / 1000)}k`
-                    }
-                  />
-                  <Tooltip
-                    content={<CustomFlowTooltip fmtBDT={fmtBDT} />}
-                    cursor={{ fill: 'rgba(30,30,30,0.04)' }}
-                  />
-                  <Bar
-                    dataKey="personal"
-                    name={tr('Personal flow', 'পার্সোনাল প্রবাহ')}
-                    fill={CHART_PERSONAL}
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={22}
-                    isAnimationActive={animateChartOnce && !reducedMotion}
-                    animationDuration={560}
-                    animationEasing="ease-out"
-                  />
-                  <Bar
-                    dataKey="purpose"
-                    name={tr('Campaign flow', 'ক্যাম্পেইন প্রবাহ')}
-                    fill={CHART_PURPOSE}
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={22}
-                    isAnimationActive={animateChartOnce && !reducedMotion}
-                    animationDuration={560}
-                    animationBegin={70}
-                    animationEasing="ease-out"
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
-              <span>
-                {tr(
-                  'Every campaign donation is also verifiable on the Public Ledger.',
-                  'প্রতিটি ক্যাম্পেইন অনুদান পাবলিক লেজারেও যাচাইযোগ্য।'
-                )}
-              </span>
-              <Link
-                to="/ledger"
-                className="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline"
-              >
-                <span>{tr('Open Public Ledger', 'পাবলিক লেজার খুলুন')}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </Card>
+        <div className="relative sm:w-72">
+          <Search
+            className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={tr('Search counterparty or note', 'প্রাপক বা নোট খুঁজুন')}
+            aria-label={tr('Search transactions', 'লেনদেন খুঁজুন')}
+            className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-3 rounded-btn bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-caption text-ink placeholder:text-ink-subtle"
+          />
         </div>
       </div>
+
+      {/* Asymmetric Statement (Left 7) + Desktop Inline Receipt Panel (Right 5) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div data-stage="primary" className="xl:col-span-7 min-w-0 space-y-5">
+          {groupedByDate.length === 0 ? (
+            <EmptyState
+              icon={<History className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />}
+              title={tr('No matching activity', 'কোনো মিলে যাওয়া লেনদেন নেই')}
+              description={tr(
+                'Try another filter or clear your search term.',
+                'অন্য একটি ফিল্টার চেষ্টা করুন অথবা সার্চ মুছে ফেলুন।'
+              )}
+              actionLabel={tr('Show all activity', 'সব লেনদেন দেখান')}
+              onAction={() => {
+                setHistoryFilter('ALL');
+                setSearchQuery('');
+              }}
+            />
+          ) : (
+            groupedByDate.map((group) => (
+              <section key={group.label} className="space-y-2">
+                <h2 className="text-micro font-medium text-ink-muted px-1 num-tabular">
+                  {group.label}
+                </h2>
+                <Card padding="p-0" className="overflow-hidden divide-y divide-line">
+                  {group.items.map((txn) => (
+                    <TransactionRow
+                      key={txn.id}
+                      transaction={txn}
+                      divided
+                      showDate={false}
+                      selected={activeDesktopTxn?.id === txn.id}
+                      onSelect={handleSelectRow}
+                    />
+                  ))}
+                </Card>
+              </section>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Inline Receipt Column */}
+        <aside
+          data-stage="secondary"
+          className="hidden xl:block xl:col-span-5 xl:sticky xl:top-20 min-w-0"
+        >
+          <InlineReceiptDetails
+            transaction={activeDesktopTxn}
+            onCopyTxn={handleCopyTxn}
+            onSaveDemo={handleSaveDemo}
+            tr={tr}
+            isBn={isBn}
+            fmtBDT={fmtBDT}
+          />
+        </aside>
+      </div>
+
+      {/* Mobile Receipt Sheet (restores scroll position on close) */}
+      <Modal
+        isOpen={Boolean(mobileSheetTxn)}
+        onClose={handleCloseMobileSheet}
+        title={tr('Transaction receipt', 'লেনদেনের রসিদ')}
+        subtitle={tr('In-app voucher (demo)', 'ইন-অ্যাপ ভাউচার (ডেমো)')}
+      >
+        <InlineReceiptDetails
+          transaction={mobileSheetTxn}
+          onCopyTxn={handleCopyTxn}
+          onSaveDemo={handleSaveDemo}
+          tr={tr}
+          isBn={isBn}
+          fmtBDT={fmtBDT}
+        />
+      </Modal>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { X, ShieldAlert, CheckCheck, Sparkles } from 'lucide-react';
+import { X, ShieldAlert, CheckCheck, ShieldCheck } from 'lucide-react';
 import { usePurposePay } from '../../context/PurposePayContext';
 import { UserAvatar } from '../../assets/BrandAssets';
 import Badge from '../common/Badge';
@@ -51,34 +51,34 @@ export default function NotificationDrawer() {
         className="w-full max-w-md bg-surface-canvas text-ink h-full flex flex-col shadow-raised sm:rounded-l-sheet overflow-hidden animate-drawer-right"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 pt-safe pb-8 bg-brand-header">
+        <div className="px-5 pt-safe pb-4 bg-surface-card border-b border-line">
           <div className="pt-2 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-title text-ink">
-                  {tr('Verified Activity Alerts', 'যাচাইকৃত লেনদেন অ্যালার্ট')}
+                  {tr('Activity alerts', 'লেনদেন অ্যালার্ট')}
                 </h3>
-                <Badge variant="sky">{tr('Rich Send', 'রিচ সেন্ড')}</Badge>
+                <Badge variant="neutral">{tr('In-app', 'ইন-অ্যাপ')}</Badge>
               </div>
-              <p className="text-caption text-ink/80 mt-1">
+              <p className="text-caption text-ink-muted mt-0.5">
                 {tr(
-                  'Authenticated in-app notifications with anti-spoofing protection',
-                  'প্রতারণা-প্রতিরোধী যাচাইকৃত ইন-অ্যাপ পেমেন্ট নোটিফিকেশন'
+                  'In-app payment alerts with anti-spoofing guidance',
+                  'প্রতারণা-প্রতিরোধী ইন-অ্যাপ পেমেন্ট নোটিফিকেশন'
                 )}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setIsNotificationOpen(false)}
-              className="press-scale w-11 h-11 shrink-0 rounded-full bg-white/35 hover:bg-white/50 text-ink flex items-center justify-center"
+              className="press-scale w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-btn bg-surface-sunken hover:bg-surface-canvas border border-line text-ink flex items-center justify-center"
               aria-label={tr('Close notifications', 'নোটিফিকেশন বন্ধ করুন')}
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        <div className="-mt-5 flex-1 flex flex-col min-h-0 bg-surface-canvas rounded-t-sheet">
+        <div className="flex-1 flex flex-col min-h-0 bg-surface-canvas">
           <div className="mx-5 mt-5 p-3.5 rounded-row bg-caution-soft flex items-start gap-3">
             <ShieldAlert className="w-5 h-5 text-caution shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-caption">
@@ -166,8 +166,8 @@ export default function NotificationDrawer() {
                     <p className="text-caption text-ink-muted mt-2">“{tr(item.note, item.noteBn)}”</p>
 
                     {item.antiSpoofWarning && (
-                      <div className="mt-2.5 px-2.5 py-1.5 rounded-pill bg-surface-canvas flex items-center gap-1.5 text-micro text-settled">
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <div className="mt-2.5 px-2.5 py-1.5 rounded-pill bg-surface-canvas border border-line flex items-center gap-1.5 text-micro text-ink-muted">
+                        <ShieldCheck className="w-3.5 h-3.5 text-positive shrink-0" strokeWidth={1.5} aria-hidden="true" />
                         <span>
                           {tr(
                             'Only in-app receipts confirm payment',

@@ -132,8 +132,8 @@ export function getLiquidityBandMeta(band, lang = 'en') {
     case 'HIGH':
       return {
         band: 'HIGH',
-        bandDisplay: isBn ? 'উচ্চ' : 'HIGH',
-        label: isBn ? 'উচ্চ ক্যাশ তারল্য' : 'High Liquidity',
+        bandDisplay: isBn ? 'উচ্চ' : 'High',
+        label: isBn ? 'উচ্চ ক্যাশ তারল্য' : 'High liquidity',
         rangeText: isBn ? '৳২০,০০০-এর বেশি' : 'Above ৳20,000',
         maxGuaranteed: 50000,
         minCovered: 20001,
@@ -145,8 +145,8 @@ export function getLiquidityBandMeta(band, lang = 'en') {
     case 'MEDIUM':
       return {
         band: 'MEDIUM',
-        bandDisplay: isBn ? 'মাঝারি' : 'MEDIUM',
-        label: isBn ? 'মাঝারি ক্যাশ তারল্য' : 'Medium Liquidity',
+        bandDisplay: isBn ? 'মাঝারি' : 'Medium',
+        label: isBn ? 'মাঝারি ক্যাশ তারল্য' : 'Medium liquidity',
         rangeText: isBn ? '৳৫,০০০ – ৳২০,০০০' : '৳5,000 – ৳20,000',
         maxGuaranteed: 20000,
         minCovered: 5000,
@@ -159,8 +159,8 @@ export function getLiquidityBandMeta(band, lang = 'en') {
     default:
       return {
         band: 'LOW',
-        bandDisplay: isBn ? 'স্বল্প' : 'LOW',
-        label: isBn ? 'স্বল্প ক্যাশ তারল্য' : 'Low Liquidity',
+        bandDisplay: isBn ? 'স্বল্প' : 'Low',
+        label: isBn ? 'স্বল্প ক্যাশ তারল্য' : 'Low liquidity',
         rangeText: isBn ? '৳৫,০০০-এর নিচে' : 'Below ৳5,000',
         maxGuaranteed: 4500,
         minCovered: 500,

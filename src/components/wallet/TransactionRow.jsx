@@ -9,77 +9,77 @@ import {
 import { usePurposePay } from '../../context/PurposePayContext';
 
 /*
- * Chronological activity row:
- * - Left: icon, counterparty name + clear transaction direction, date underneath.
- * - Right: right-aligned tabular amount + subtle chevron.
- * - Transaction IDs and voucher details live inside ReceiptModal when selected.
+ * Quiet statement-style activity row:
+ * - Counterparty first, secondary category text ("Personal", "Purpose", or "Cash out") with 16px line icon.
+ * - Right-aligned signed ৳ amount in tabular figures; long IDs, notes, and voucher details stay inside the receipt.
  */
-export default function TransactionRow({ transaction, onSelect, divided = false }) {
+export default function TransactionRow({
+  transaction,
+  onSelect,
+  divided = false,
+  selected = false,
+  showDate = true,
+}) {
   const { tr, fmtBDT } = usePurposePay();
 
   const isIncoming = transaction.direction === 'IN';
   const isPurpose = transaction.walletType === 'PURPOSE';
   const isCashOut = transaction.type === 'CASH_OUT';
 
-  const directionLabel = isPurpose
-    ? tr(
-        `Campaign donation · ${transaction.campaignTitle || 'Purpose campaign'}`,
-        `ক্যাম্পেইন অনুদান · ${transaction.campaignTitleBn || transaction.campaignTitle || 'পারপাস ক্যাম্পেইন'}`
-      )
+  const categoryLabel = isPurpose
+    ? tr('Purpose', 'পারপাস')
     : isCashOut
-    ? tr('Cash out · Agent counter', 'ক্যাশ আউট · এজেন্ট কাউন্টার')
-    : isIncoming
-    ? tr('Received · Personal wallet', 'প্রাপ্তি · পার্সোনাল ওয়ালেট')
-    : tr('Sent · Personal wallet', 'প্রেরিত · পার্সোনাল ওয়ালেট');
+    ? tr('Cash out', 'ক্যাশ আউট')
+    : tr('Personal', 'পার্সোনাল');
 
-  const renderIcon = () => {
-    if (isPurpose) {
-      return (
-        <div className="w-10 h-10 rounded-full bg-brand-soft text-brand-ink flex items-center justify-center shrink-0">
-          <HeartHandshake className="w-4 h-4" aria-hidden="true" />
-        </div>
-      );
-    }
-    if (isCashOut) {
-      return (
-        <div className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
-          <Banknote className="w-4 h-4" aria-hidden="true" />
-        </div>
-      );
-    }
-    if (isIncoming) {
-      return (
-        <div className="w-10 h-10 rounded-full bg-positive-soft text-positive flex items-center justify-center shrink-0">
-          <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
-        </div>
-      );
-    }
-    return (
-      <div className="w-10 h-10 rounded-full bg-surface-sunken text-ink flex items-center justify-center shrink-0">
-        <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-      </div>
-    );
-  };
+  const Icon = isPurpose
+    ? HeartHandshake
+    : isCashOut
+    ? Banknote
+    : isIncoming
+    ? ArrowDownLeft
+    : ArrowUpRight;
 
   return (
     <button
       type="button"
       onClick={() => onSelect?.(transaction)}
-      className={`press-scale w-full text-left flex items-center justify-between gap-3 py-3.5 px-4 sm:px-5 transition-colors hover:bg-surface-sunken/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink group ${
-        divided ? '' : 'rounded-row bg-surface-card shadow-card'
+      aria-current={selected ? 'true' : undefined}
+      className={`press-scale w-full text-left flex items-center justify-between gap-3 min-h-[56px] py-3 px-4 transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink group ${
+        selected
+          ? 'bg-surface-sunken'
+          : divided
+          ? 'bg-surface-card hover:bg-surface-canvas/80'
+          : 'rounded-row bg-surface-card border border-line hover:bg-surface-canvas/80'
       }`}
     >
-      <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-        {renderIcon()}
+      <div className="flex items-center gap-3 min-w-0">
+        <span
+          className={`w-8 h-8 rounded-btn flex items-center justify-center shrink-0 border ${
+            isPurpose
+              ? 'bg-brand-soft text-brand-ink border-brand/15'
+              : isIncoming
+              ? 'bg-positive-soft text-positive border-positive/15'
+              : 'bg-surface-sunken text-ink-muted border-line'
+          }`}
+        >
+          <Icon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+        </span>
+
         <div className="min-w-0">
-          <p className="text-card-title text-ink leading-snug break-words">
+          <p className="text-card-title text-ink leading-snug truncate">
             {tr(transaction.counterparty, transaction.counterpartyBn)}
           </p>
-          <p className="text-caption text-ink-muted leading-snug mt-0.5">
-            {directionLabel}
-          </p>
-          <p className="text-micro sm:text-caption text-ink-muted/90 num-tabular mt-0.5">
-            {tr(transaction.timestamp, transaction.timestampBn)}
+          <p className="text-micro text-ink-muted leading-snug mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <span>{categoryLabel}</span>
+            {showDate && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="num-tabular">
+                  {tr(transaction.timestamp, transaction.timestampBn)}
+                </span>
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -87,18 +87,19 @@ export default function TransactionRow({ transaction, onSelect, divided = false 
       <div className="flex items-center gap-2 shrink-0 pl-2">
         <span
           className={`text-amount num-tabular text-right whitespace-nowrap ${
-            isIncoming
-              ? 'text-positive'
-              : isPurpose
-              ? 'text-brand-ink'
-              : 'text-ink'
+            isIncoming ? 'text-positive' : isPurpose ? 'text-brand-ink' : 'text-ink'
           }`}
         >
           {isIncoming ? '+' : '−'}
           {fmtBDT(transaction.amount)}
         </span>
         <ChevronRight
-          className="w-4 h-4 text-ink-muted group-hover:text-ink group-hover:translate-x-0.5 transition-transform shrink-0"
+          className={`w-4 h-4 shrink-0 transition-transform duration-fast ${
+            selected
+              ? 'text-ink translate-x-0.5'
+              : 'text-ink-subtle group-hover:text-ink group-hover:translate-x-0.5'
+          }`}
+          strokeWidth={1.5}
           aria-hidden="true"
         />
       </div>

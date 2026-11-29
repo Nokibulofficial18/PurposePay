@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
+  Users,
   MapPin,
   Send,
   FileSpreadsheet,
@@ -173,7 +173,7 @@ export default function DemoWalkthroughModal() {
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-caption font-semibold text-ink flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-brand-ink" aria-hidden="true" />
+              <Users className="w-4 h-4 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
               <span>{tr('Test recipient accounts (PIN: 1234)', 'পরীক্ষামূলক প্রাপক অ্যাকাউন্ট (পিন: ১২৩৪)')}</span>
             </p>
           </div>

@@ -93,6 +93,7 @@ export default function PurposeCampaigns() {
     campaigns,
     selectedCampaign,
     setSelectedCampaignId,
+    ledgerEntries,
     pendingWithdrawals,
     assistanceBatch,
     sendMoney,
@@ -332,18 +333,22 @@ export default function PurposeCampaigns() {
     ? activeCampaign.guardiansBn || activeCampaign.guardians
     : activeCampaign.guardians;
 
+  const campaignExpenses = ledgerEntries.filter(
+    (entry) => entry.campaignId === activeCampaign.id && entry.type === 'WITHDRAWAL'
+  );
+
   return (
     <div className="space-y-6 w-full">
-      {/* Page Heading & Stationary Campaign Switcher — aligned to the exact same left/right edges as content */}
+      {/* Page Heading & Stationary Campaign Selector — aligned to shared workspace edges */}
       <div data-stage="heading" className="space-y-3">
         <div>
           <h1 className="page-heading text-ink">
             {tr('Campaigns', 'পারপাস ক্যাম্পেইনসমূহ')}
           </h1>
-          <p className="text-caption sm:text-body text-ink-muted mt-1">
+          <p className="text-caption text-ink-muted mt-1">
             {tr(
-              'Verified causes held in segregated vaults with documented spending.',
-              'পৃথক ভল্টে সংরক্ষিত যাচাইকৃত উদ্যোগ এবং প্রমাণসহ ব্যয়ের হিসাব।'
+              'Verified causes held in segregated vaults with documented spending',
+              'পৃথক ভল্টে সংরক্ষিত যাচাইকৃত উদ্যোগ এবং প্রমাণসহ ব্যয়ের হিসাব'
             )}
           </p>
         </div>
@@ -357,13 +362,13 @@ export default function PurposeCampaigns() {
                 type="button"
                 onClick={() => handleSelectCampaignTab(camp.id)}
                 aria-pressed={active}
-                className={`press-scale min-h-[42px] px-4 py-2 rounded-full text-left shrink-0 border transition-colors duration-fast ${
+                className={`press-scale min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-btn text-left shrink-0 border transition-colors duration-fast ${
                   active
                     ? 'bg-surface-ink text-ink-inverse border-surface-ink'
                     : 'bg-surface-card text-ink border-line-strong hover:bg-surface-sunken'
                 }`}
               >
-                <span className="text-caption font-semibold whitespace-nowrap">
+                <span className="text-caption font-medium whitespace-nowrap">
                   {tr(camp.title, camp.titleBn)}
                 </span>
               </button>
@@ -372,13 +377,13 @@ export default function PurposeCampaigns() {
         </div>
       </div>
 
-      {/* Two top-aligned columns (40% / 60% with 24px gap) on wide screens; both panels update together on tab switch */}
+      {/* 7:5 Desktop Split (left cause/organizer/progress/Donate, right spent/remaining/expenses/docs/ledger) */}
       <div
         ref={panelsRef}
-        className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        {/* Left 40%: Campaign Summary, Organizer, Fundraising Progress, Donate & Share */}
-        <div data-stage="primary" className="min-w-0">
+        {/* Left 7 Columns: Selected Cause, Organizer, Raised vs. Goal, Donor Count, Donate & Share */}
+        <div data-stage="primary" className="lg:col-span-7 min-w-0 space-y-4">
           <Card padding="p-5 sm:p-6" className="shadow-raised space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="purpose">
@@ -492,8 +497,8 @@ export default function PurposeCampaigns() {
           </Card>
         </div>
 
-        {/* Right 60%: Spending Summary, Ledger Link, Itemized Budget, Proof Documents & Details */}
-        <div data-stage="secondary" className="min-w-0 space-y-4">
+        {/* Right 5 Columns: Spent, Remaining, Itemized Expenses, Supporting Documents, Ledger Link & Organizer Tools */}
+        <div data-stage="secondary" className="lg:col-span-5 min-w-0 space-y-4">
           <section
             aria-label={tr('How the money was spent', 'অর্থ কীভাবে ব্যয় হয়েছে')}
             className="space-y-4"
@@ -567,38 +572,90 @@ export default function PurposeCampaigns() {
               />
             )}
 
-            {/* Expandable 1: Budget & Disbursements (open by default) */}
+            {/* Expandable 1: Itemized Expenses & Planned Budget (explicitly notes when itemized history is unavailable) */}
             <ExpandableSection
               defaultOpen
-              title={tr('Budget & itemized disbursements', 'বাজেট ও খাতওয়ারি ব্যয়ের তালিকা')}
-              meta={tr(
-                `${activeCampaign.budgetBreakdown.length} budget items · Target ${fmtBDT(
-                  activeCampaign.goalAmount
-                )}`,
-                `${bnNum(activeCampaign.budgetBreakdown.length)}টি খাত · লক্ষ্য ${fmtBDT(
-                  activeCampaign.goalAmount
-                )}`
-              )}
+              title={tr('Itemized expenses & budget', 'খাতওয়ারি ব্যয় ও বাজেট')}
+              meta={
+                campaignExpenses.length > 0
+                  ? tr(
+                      `${campaignExpenses.length} recorded expenses · ${activeCampaign.budgetBreakdown.length} budget items`,
+                      `${bnNum(campaignExpenses.length)}টি তালিকাভুক্ত ব্যয় · ${bnNum(
+                        activeCampaign.budgetBreakdown.length
+                      )}টি বাজেট খাত`
+                    )
+                  : tr(
+                      `No itemized history for prior balance · ${activeCampaign.budgetBreakdown.length} planned items`,
+                      `পূর্ববর্তী ব্যয়ের তালিকাভুক্ত ইতিহাস নেই · ${bnNum(
+                        activeCampaign.budgetBreakdown.length
+                      )}টি পরিকল্পিত খাত`
+                    )
+              }
             >
-              <div className="space-y-2.5 pt-2">
-                {activeCampaign.budgetBreakdown.map((row, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-row bg-surface-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <p className="text-card-title text-ink leading-snug">
-                        {tr(row.item, row.itemBn)}
-                      </p>
-                      <Badge variant={getBudgetStatusVariant(row.status)}>
-                        {tr(row.status, row.statusBn)}
-                      </Badge>
-                    </div>
-                    <span className="text-amount text-ink num-tabular shrink-0 sm:text-right">
-                      {fmtBDT(row.amount)}
-                    </span>
+              <div className="space-y-3 pt-2">
+                {campaignExpenses.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-micro font-medium text-ink-muted">
+                      {tr('Recorded expenses on ledger', 'লেজারে তালিকাভুক্ত ব্যয়')}
+                    </p>
+                    {campaignExpenses.map((exp) => (
+                      <div
+                        key={exp.id}
+                        className="p-3 rounded-row bg-surface-canvas border border-line flex items-start justify-between gap-3 text-caption"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink leading-snug break-words">
+                            {tr(exp.reason, exp.reasonBn)}
+                          </p>
+                          <p className="text-micro text-ink-muted num-tabular mt-0.5">
+                            {tr(exp.timestamp, exp.timestampBn)} · {exp.proofCode}
+                          </p>
+                        </div>
+                        <span className="font-semibold text-negative num-tabular shrink-0">
+                          −{fmtBDT(exp.amount)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  <div
+                    data-testid="campaign-missing-itemized-history"
+                    className="p-3 rounded-row bg-surface-canvas border border-line text-caption text-ink-muted"
+                  >
+                    {tr(
+                      `Itemized transaction history is unavailable for the opening spent total (${fmtBDT(
+                        activeCampaign.openingOutflow
+                      )}). New approved expenses recorded in this session appear here and on this campaign’s Public Ledger.`,
+                      `প্রারম্ভিক ব্যয়ের (${fmtBDT(
+                        activeCampaign.openingOutflow
+                      )}) তালিকাভুক্ত ইতিহাস উপলব্ধ নয়। এই সেশনে অনুমোদিত নতুন ব্যয় এখানে এবং এই ক্যাম্পেইনের পাবলিক লেজারে যুক্ত হবে।`
+                    )}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <p className="text-micro font-medium text-ink-muted">
+                    {tr('Planned campaign budget', 'পরিকল্পিত ক্যাম্পেইন বাজেট')}
+                  </p>
+                  {activeCampaign.budgetBreakdown.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-row bg-surface-canvas border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <p className="text-caption font-medium text-ink leading-snug">
+                          {tr(row.item, row.itemBn)}
+                        </p>
+                        <Badge variant={getBudgetStatusVariant(row.status)}>
+                          {tr(row.status, row.statusBn)}
+                        </Badge>
+                      </div>
+                      <span className="text-amount text-ink num-tabular shrink-0 sm:text-right">
+                        {fmtBDT(row.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </ExpandableSection>
 

@@ -1,22 +1,24 @@
 import React from 'react';
 
 /*
- * tone="light" (default) = white bill card from the design.
- * tone="dark"  = dark summary card ("You Owe" / "Owes you").
- * tone="cream" = cream sheet surface.
+ * Quiet surface container on 4px/8px grid:
+ * - light: warm off-white card with hairline border and minimal elevation
+ * - dark: solid graphite panel with subtle hairline border
+ * - cream: canvas-tinted nested block
  */
 export default function Card({
   children,
   className = '',
-  padding = 'p-4 sm:p-5',
+  padding = 'p-5',
   interactive = false,
   tone = 'light',
   onClick,
+  ...rest
 }) {
   const tones = {
-    light: 'bg-surface-card text-ink shadow-card',
-    dark: 'bg-stat-card text-ink-inverse',
-    cream: 'bg-surface-canvas text-ink',
+    light: 'bg-surface-card text-ink border border-line shadow-card',
+    dark: 'bg-surface-dark-2 text-ink-inverse border border-white/[0.08]',
+    cream: 'bg-surface-canvas text-ink border border-line',
   };
 
   return (
@@ -35,8 +37,11 @@ export default function Card({
           : undefined
       }
       className={`rounded-card ${tones[tone] || tones.light} ${padding} ${
-        interactive ? 'transition-shadow duration-200 hover:shadow-raised cursor-pointer' : ''
+        interactive
+          ? 'transition-[border-color,background-color] duration-fast hover:border-line-strong cursor-pointer'
+          : ''
       } ${className}`}
+      {...rest}
     >
       {children}
     </div>

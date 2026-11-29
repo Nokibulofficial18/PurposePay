@@ -146,13 +146,13 @@ export default function InteractiveMapCanvas({
 
   return (
     <div className="w-full rounded-card bg-surface-card shadow-card overflow-hidden select-none border border-line">
-      {/* Interactive Map Viewport: compact 204px on mobile (expandable to 300px), 272px on tablet, 304px on desktop */}
+      {/* Interactive Map Viewport: 220px mobile (expandable to 320px), 280px tablet, 320px desktop */}
       <div
         ref={viewportRef}
         data-testid="agent-map-viewport"
         className={`relative w-full bg-surface-canvas overflow-hidden transition-[height] duration-panel ease-out ${
-          mobileExpanded ? 'h-[300px]' : 'h-[204px]'
-        } sm:h-[272px] lg:h-[304px]`}
+          mobileExpanded ? 'h-[320px]' : 'h-[220px]'
+        } sm:h-[280px] lg:h-[320px]`}
       >
         {/* Top Bar: Location Pill (Left) + Mobile Expand/Collapse & Zoom Controls (Right) */}
         <div

@@ -23,20 +23,20 @@ export function PurposePayLogo({
         className="shrink-0"
         aria-hidden="true"
       >
-        <rect width="48" height="48" rx="14" fill={onDark ? '#FE754D' : '#1E1E1E'} />
+        <rect width="48" height="48" rx="14" fill="#EA5E2C" />
         <path
           d="M15 34V14H25.5C29.9183 14 33.5 17.5817 33.5 22C33.5 26.4183 29.9183 30 25.5 30H20.5V34H15Z"
-          fill={onDark ? '#1E1E1E' : '#FFFFFF'}
+          fill="#FFFFFF"
         />
         <path
           d="M20.5 18.8V25.2H25.2C26.9673 25.2 28.4 23.7673 28.4 22C28.4 20.2327 26.9673 18.8 25.2 18.8H20.5Z"
-          fill={onDark ? '#FE754D' : '#1E1E1E'}
+          fill="#EA5E2C"
         />
-        <circle cx="31" cy="31.5" r="6.5" fill={onDark ? '#FE754D' : '#1E1E1E'} />
-        <circle cx="31" cy="31.5" r="5.2" fill="#CEFFD0" />
+        <circle cx="31" cy="31.5" r="6.5" fill="#EA5E2C" />
+        <circle cx="31" cy="31.5" r="5.2" fill="#E3F5EC" />
         <path
           d="M28.8 31.5L30.3 33L33.4 29.9"
-          stroke="#027B26"
+          stroke="#157347"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
