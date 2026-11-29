@@ -151,8 +151,8 @@ export default function AgentFinder() {
         </h1>
         <p className="text-caption sm:text-body text-ink-muted mt-1">
           {tr(
-            'Check approximate cash availability nearby and lock a 15-minute reservation before walking over.',
-            'কাছের দোকানে আনুমানিক ক্যাশ থাকার নিশ্চয়তা দেখুন এবং যাওয়ার আগে ১৫ মিনিটের জন্য রিজার্ভ করুন।'
+            'Check approximate cash ranges nearby and ask a demo agent to confirm a 15-minute hold before walking over.',
+            'কাছের দোকানে সম্ভাব্য ক্যাশ সীমা দেখুন এবং যাওয়ার আগে ডেমো এজেন্টের কাছে ১৫ মিনিটের হোল্ড নিশ্চিত করুন।'
           )}
         </p>
       </div>
@@ -341,8 +341,8 @@ export default function AgentFinder() {
                 <ShieldCheck className="w-4 h-4 text-positive shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   {tr(
-                    'Approximate cash bands (High >৳20k, Medium ৳5k–20k, Low <৳5k) protect shopkeepers while confirming whether an agent can cover your withdrawal.',
-                    'দোকানদারের নিরাপত্তার স্বার্থে সঠিক অঙ্কের বদলে আনুমানিক ক্যাশ ব্যান্ড (উচ্চ >৳২০হা., মাঝারি ৳৫–২০হা., স্বল্প <৳৫হা.) দেখানো হয়।'
+                    'Approximate cash bands (High >৳20k, Medium ৳5k–20k, Low <৳5k) show where cash may be available. Exact drawer totals stay hidden until the demo agent confirms your request.',
+                    'আনুমানিক ক্যাশ ব্যান্ড (উচ্চ >৳২০হা., মাঝারি ৳৫–২০হা., স্বল্প <৳৫হা.) থেকে কোথায় ক্যাশ পাওয়া যেতে পারে তা দেখানো হয়। ডেমো এজেন্ট নিশ্চিত না করা পর্যন্ত হোল্ড তৈরি হয় না।'
                   )}
                 </span>
               </p>
@@ -374,10 +374,10 @@ export default function AgentFinder() {
           <p className="text-body font-semibold text-ink num-tabular">
             {isBn ? (
               <>
-                <span>{bnNum(filteredAgents.length)}টি এজেন্ট পাওয়া গেছে</span>
+                <span>{bnNum(filteredAgents.length)}টি সম্ভাব্য এজেন্ট</span>
                 {Number(minPayoutAmount) > 0 && (
                   <span className="font-normal text-caption text-ink-muted ml-2">
-                    ({fmtBDT(minPayoutAmount)} ক্যাশ-আউটের জন্য উপযুক্ত)
+                    ({fmtBDT(minPayoutAmount)} পাওয়া যেতে পারে · ডেমো এজেন্ট নিশ্চিত করবেন)
                   </span>
                 )}
               </>
@@ -385,11 +385,11 @@ export default function AgentFinder() {
               <>
                 <span>
                   {filteredAgents.length}{' '}
-                  {filteredAgents.length === 1 ? 'agent' : 'agents'} eligible
+                  {filteredAgents.length === 1 ? 'possible match' : 'possible matches'}
                 </span>
                 {Number(minPayoutAmount) > 0 && (
                   <span className="font-normal text-caption text-ink-muted ml-2">
-                    (can cover {fmtBDT(minPayoutAmount)})
+                    ({fmtBDT(minPayoutAmount)} may be available — confirmed by demo agent on request)
                   </span>
                 )}
               </>

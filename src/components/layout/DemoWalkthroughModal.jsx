@@ -84,7 +84,8 @@ export default function DemoWalkthroughModal() {
         'মোট সংগৃহীত, মোট ব্যয়কৃত, অবশিষ্ট তহবিল এবং প্রমাণ ভাউচার পাবলিক লেজারে যাচাই করুন।'
       ),
       icon: FileSpreadsheet,
-      onClick: () => closeAndGo('/ledger'),
+      onClick: () =>
+        closeAndGo(flagshipCampaign ? `/ledger/${flagshipCampaign.id}` : '/ledger'),
     },
   ];
 

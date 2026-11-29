@@ -185,7 +185,7 @@ export default function HomeDashboard() {
 
               <div className="pt-1">
                 <Link
-                  to="/campaigns"
+                  to={`/campaigns/${flagshipCampaign.id}`}
                   className="press-scale w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-btn bg-surface-ink hover:bg-surface-dark-3 text-ink-inverse text-caption sm:text-body font-medium inline-flex items-center justify-center gap-2"
                 >
                   <span>{tr('View campaign', 'ক্যাম্পেইন দেখুন')}</span>

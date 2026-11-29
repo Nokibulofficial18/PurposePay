@@ -116,7 +116,13 @@ export function UserAvatar({ name = 'User', color = 'violet', size = 'md', verif
   );
 }
 
-export function StylizedQRCode({ code = 'PP-849201', accent = '#FE754D', size = 136 }) {
+export function StylizedQRCode({
+  code = 'PP-849201',
+  accent = '#FE754D',
+  size = 136,
+  lang = 'en',
+  showCaption = true,
+}) {
   const seed = code.split('').reduce((acc, ch, idx) => acc + ch.charCodeAt(0) * (idx + 3), 17);
   const cells = [];
   const grid = 13;
@@ -141,50 +147,68 @@ export function StylizedQRCode({ code = 'PP-849201', accent = '#FE754D', size = 
   const unit = 100 / grid;
 
   return (
-    <div
-      className="p-3 rounded-card bg-surface-card shadow-card inline-flex items-center justify-center"
-      style={{ width: size, height: size }}
-    >
-      <svg viewBox="0 0 100 100" className="w-full h-full" aria-label={`QR Code for ${code}`}>
-        {[
-          { x: 0, y: 0 },
-          { x: (grid - 3.6) * unit, y: 0 },
-          { x: 0, y: (grid - 3.6) * unit },
-        ].map((pos, idx) => (
-          <g key={idx}>
-            <rect
-              x={pos.x}
-              y={pos.y}
-              width={unit * 3.5}
-              height={unit * 3.5}
-              rx="3.5"
-              stroke="#1E1E1E"
-              strokeWidth="2.6"
-              fill="none"
-            />
-            <rect
-              x={pos.x + unit * 0.95}
-              y={pos.y + unit * 0.95}
-              width={unit * 1.6}
-              height={unit * 1.6}
-              rx="1.8"
-              fill={accent}
-            />
-          </g>
-        ))}
+    <div className="inline-flex flex-col items-center gap-1.5">
+      <div
+        className="p-3 rounded-card bg-surface-card shadow-card inline-flex items-center justify-center"
+        style={{ width: size, height: size }}
+      >
+        <svg
+          viewBox="0 0 100 100"
+          className="w-full h-full"
+          role="img"
+          aria-label={
+            lang === 'bn'
+              ? `ডেমো ভিজ্যুয়াল কিউআর (${code})`
+              : `Demo visual QR illustration for ${code}`
+          }
+        >
+          {[
+            { x: 0, y: 0 },
+            { x: (grid - 3.6) * unit, y: 0 },
+            { x: 0, y: (grid - 3.6) * unit },
+          ].map((pos, idx) => (
+            <g key={idx}>
+              <rect
+                x={pos.x}
+                y={pos.y}
+                width={unit * 3.5}
+                height={unit * 3.5}
+                rx="3.5"
+                stroke="#1E1E1E"
+                strokeWidth="2.6"
+                fill="none"
+              />
+              <rect
+                x={pos.x + unit * 0.95}
+                y={pos.y + unit * 0.95}
+                width={unit * 1.6}
+                height={unit * 1.6}
+                rx="1.8"
+                fill={accent}
+              />
+            </g>
+          ))}
 
-        {cells.map(({ r, c }) => (
-          <rect
-            key={`${r}-${c}`}
-            x={c * unit + 0.9}
-            y={r * unit + 0.9}
-            width={unit - 1.8}
-            height={unit - 1.8}
-            rx="1.4"
-            fill={(r + c) % 4 === 0 ? accent : '#1E1E1E'}
-          />
-        ))}
-      </svg>
+          {cells.map(({ r, c }) => (
+            <rect
+              key={`${r}-${c}`}
+              x={c * unit + 0.9}
+              y={r * unit + 0.9}
+              width={unit - 1.8}
+              height={unit - 1.8}
+              rx="1.4"
+              fill={(r + c) % 4 === 0 ? accent : '#1E1E1E'}
+            />
+          ))}
+        </svg>
+      </div>
+      {showCaption && (
+        <span className="text-[11px] text-ink-muted">
+          {lang === 'bn'
+            ? 'ডেমো ভিজ্যুয়াল কিউআর (স্ক্যানযোগ্য নয়)'
+            : 'Demo visual QR (decorative)'}
+        </span>
+      )}
     </div>
   );
 }

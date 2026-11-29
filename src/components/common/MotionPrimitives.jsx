@@ -11,12 +11,19 @@ import { MOTION_TIMINGS, prefersReducedMotionNow } from '../../hooks/useMotion';
  * - If the user clicks Agent Finder and immediately clicks Campaigns while exiting, latestTargetRef
  *   settles directly onto Campaigns without ever mounting or flashing Agent Finder.
  */
+function getRouteSection(pathname) {
+  const seg = (pathname || '/').split('/').filter(Boolean)[0];
+  return seg || 'home';
+}
+
 export function AnimatedRouteStage() {
   const location = useLocation();
   const navType = useNavigationType();
   const liveOutlet = useOutlet();
+  const currentSection = getRouteSection(location.pathname);
 
   const [displayed, setDisplayed] = useState(() => ({
+    section: currentSection,
     pathname: location.pathname,
     element: liveOutlet,
   }));
@@ -26,15 +33,17 @@ export function AnimatedRouteStage() {
   const exitAnimRef = useRef(null);
   const enterTimerRef = useRef(null);
   const isExitingRef = useRef(false);
-  const displayedPathRef = useRef(location.pathname);
+  const displayedSectionRef = useRef(currentSection);
   const latestTargetRef = useRef({
+    section: currentSection,
     pathname: location.pathname,
     element: liveOutlet,
     navType,
   });
 
-  // Always keep latestTargetRef synced to the newest route AND keep same-route context updates live
+  // Always keep latestTargetRef synced to the newest route AND keep same-section updates live
   latestTargetRef.current = {
+    section: currentSection,
     pathname: location.pathname,
     element: liveOutlet,
     navType,
@@ -47,9 +56,8 @@ export function AnimatedRouteStage() {
   }, []);
 
   useEffect(() => {
-    // Only run route transition when pathname actually changes!
-    // Same-pathname updates render liveOutlet directly via activeElement below with zero extra state updates.
-    if (location.pathname === displayedPathRef.current && !isExitingRef.current) {
+    // Same top-level section (e.g. /campaigns/camp-rahim -> /campaigns/camp-sylhet): keep tabs & chrome stationary
+    if (currentSection === displayedSectionRef.current && !isExitingRef.current) {
       return undefined;
     }
 
@@ -59,9 +67,13 @@ export function AnimatedRouteStage() {
     if (prefersReducedMotionNow()) {
       exitAnimRef.current?.cancel();
       isExitingRef.current = false;
-      displayedPathRef.current = initialTarget.pathname;
+      displayedSectionRef.current = initialTarget.section;
       setIsEntering(false);
-      setDisplayed({ pathname: initialTarget.pathname, element: initialTarget.element });
+      setDisplayed({
+        section: initialTarget.section,
+        pathname: initialTarget.pathname,
+        element: initialTarget.element,
+      });
       if (initialTarget.navType !== 'POP') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -69,15 +81,18 @@ export function AnimatedRouteStage() {
     }
 
     // If an exit animation is ALREADY running, latestTargetRef.current now points to the newest destination!
-    // When the current 160ms exit finishes, it will commit directly to latestTargetRef.current without flashing intermediate routes.
     if (isExitingRef.current) {
       return undefined;
     }
 
     const el = stageRef.current;
     if (!el || typeof el.animate !== 'function') {
-      displayedPathRef.current = initialTarget.pathname;
-      setDisplayed({ pathname: initialTarget.pathname, element: initialTarget.element });
+      displayedSectionRef.current = initialTarget.section;
+      setDisplayed({
+        section: initialTarget.section,
+        pathname: initialTarget.pathname,
+        element: initialTarget.element,
+      });
       setIsEntering(true);
       clearTimeout(enterTimerRef.current);
       enterTimerRef.current = setTimeout(() => setIsEntering(false), 620);
@@ -110,19 +125,23 @@ export function AnimatedRouteStage() {
         isExitingRef.current = false;
         exitAnimRef.current = null;
         const target = latestTargetRef.current;
-        displayedPathRef.current = target.pathname;
+        displayedSectionRef.current = target.section;
         if (target.navType !== 'POP') {
           window.scrollTo({ top: 0, behavior: 'instant' });
         }
         setIsEntering(true);
-        setDisplayed({ pathname: target.pathname, element: target.element });
+        setDisplayed({
+          section: target.section,
+          pathname: target.pathname,
+          element: target.element,
+        });
         enterTimerRef.current = setTimeout(() => {
           setIsEntering(false);
         }, 620);
       });
 
     return undefined;
-  }, [location.pathname, navType]);
+  }, [currentSection, navType]);
 
   // Unmount cleanup
   useEffect(
@@ -133,17 +152,21 @@ export function AnimatedRouteStage() {
     []
   );
 
-  // When idle on the active route, always render liveOutlet so context changes (language, donations, reservations) reflect immediately
+  // When idle in the active section, always render liveOutlet so params & context updates reflect immediately
   const activeElement =
-    !isExitingRef.current && displayed.pathname === location.pathname
+    !isExitingRef.current && displayed.section === currentSection
       ? liveOutlet
       : displayed.element;
 
   return (
     <div
       ref={stageRef}
-      key={displayed.pathname}
-      data-route-path={displayed.pathname}
+      key={displayed.section}
+      data-route-path={
+        !isExitingRef.current && displayed.section === currentSection
+          ? location.pathname
+          : displayed.pathname
+      }
       data-entering={isEntering ? 'true' : 'false'}
       className="route-stage"
     >

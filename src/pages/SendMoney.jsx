@@ -20,7 +20,7 @@ import { UserAvatar } from '../assets/BrandAssets';
 import Card from '../components/common/Card';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
-import { maskPhoneNumber } from '../utils/formatters';
+import { maskPhoneNumber, normalizeBDPhone } from '../utils/formatters';
 
 /*
  * 3-step user task flow:
@@ -114,19 +114,21 @@ export default function SendMoney() {
     if (supportsDualDestination && walletType === 'PURPOSE' && recipientCampaign) {
       return tr(recipientCampaign.title, recipientCampaign.titleBn);
     }
+    if (!selectedRecipient.kycVerified && selectedRecipient.name === 'Unverified recipient') {
+      return isBn
+        ? `পরিচয় যাচাই হয়নি (${selectedRecipient.maskedPhone})`
+        : `Unverified recipient (${selectedRecipient.maskedPhone})`;
+    }
     return isBn
       ? `${selectedRecipient.nameBn || selectedRecipient.name}-এর পার্সোনাল ওয়ালেট`
       : `${selectedRecipient.name}’s personal wallet`;
   };
 
-  const cleanedDigits = phoneInput.replace(/[^\d০-৯]/g, '');
-  const normalizedAsciiDigits = cleanedDigits.replace(/[০-৯]/g, (d) =>
-    String('০১২৩৪৫৬৭৮৯'.indexOf(d))
-  );
-  const matchedKnownRecipient =
-    normalizedAsciiDigits.length >= 6
-      ? recipients.find((r) => r.phone.replace(/\D/g, '').includes(normalizedAsciiDigits))
-      : null;
+  // Exact match only after normalizing Bangla digits, spaces, hyphens, 01..., and +8801...
+  const normalizedPhone = normalizeBDPhone(phoneInput);
+  const matchedKnownRecipient = normalizedPhone
+    ? recipients.find((r) => normalizeBDPhone(r.phone) === normalizedPhone) || null
+    : null;
 
   const handleSelectContact = (rec) => {
     setSelectedRecipient(rec);
@@ -145,22 +147,24 @@ export default function SendMoney() {
       return;
     }
 
-    if (normalizedAsciiDigits.length >= 11) {
-      const displayName = customNameInput.trim() || 'Verified MFS Account Holder';
-      const displayNameBn = customNameInput.trim() || 'ভেরিফায়েড এমএফএস গ্রাহক';
+    if (normalizedPhone) {
+      const formattedDisplayPhone = `+880 ${normalizedPhone.slice(1, 5)}-${normalizedPhone.slice(5)}`;
+      const trimmedName = customNameInput.trim();
+      const displayName = trimmedName || 'Unverified recipient';
+      const displayNameBn = trimmedName || 'পরিচয় যাচাই হয়নি';
       const customRecipient = {
-        id: `rec-custom-${normalizedAsciiDigits}`,
+        id: `rec-custom-${normalizedPhone}`,
         name: displayName,
         nameBn: displayNameBn,
-        phone: phoneInput.trim(),
-        maskedPhone: maskPhoneNumber(phoneInput.trim()),
-        roleTag: 'Personal Wallet Only',
-        roleTagBn: 'শুধুমাত্র পার্সোনাল ওয়ালেট',
+        phone: formattedDisplayPhone,
+        maskedPhone: maskPhoneNumber(formattedDisplayPhone),
+        roleTag: 'Unverified recipient',
+        roleTagBn: 'পরিচয় যাচাই হয়নি',
         avatarColor: 'slate',
-        kycVerified: true,
-        trustScore: 92,
-        accountAge: '1.5 yrs on MFS',
-        accountAgeBn: '১.৫ বছর ধরে এমএফএস ব্যবহারকারী',
+        kycVerified: false,
+        trustScore: null,
+        accountAge: null,
+        accountAgeBn: null,
         activeCampaignId: null,
       };
       setSelectedRecipient(customRecipient);
@@ -171,8 +175,8 @@ export default function SendMoney() {
 
     setError(
       tr(
-        'Enter an 11-digit mobile number or choose a saved contact below.',
-        '১১ সংখ্যার মোবাইল নম্বর লিখুন অথবা নিচের সংরক্ষিত প্রাপক থেকে বেছে নিন।'
+        'Enter a full 11-digit mobile number (e.g. 01711-394820 or +880 1711-394820) or choose a saved contact below.',
+        'সম্পূর্ণ ১১ সংখ্যার মোবাইল নম্বর লিখুন (যেমন ০১৭১১-৩৯৪৮২০ বা +৮৮০ ১৭১১-৩৯৪৮২০) অথবা নিচের সংরক্ষিত প্রাপক থেকে বেছে নিন।'
       )
     );
   };
@@ -402,28 +406,43 @@ export default function SendMoney() {
                 </div>
               </div>
 
-              {/* Optional display name when entering a new custom number */}
-              {normalizedAsciiDigits.length >= 6 && !matchedKnownRecipient && (
-                <div className="animate-page-enter">
-                  <label
-                    htmlFor="recipient-custom-name"
-                    className="block text-caption font-medium text-ink mb-1.5"
-                  >
-                    {tr('Recipient name (optional for new numbers)', 'প্রাপকের নাম (নতুন নম্বরের জন্য ঐচ্ছিক)')}
-                  </label>
-                  <div className="relative">
-                    <User
-                      className="w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="recipient-custom-name"
-                      type="text"
-                      value={customNameInput}
-                      onChange={(e) => setCustomNameInput(e.target.value)}
-                      placeholder={tr('e.g. Ayesha Siddiqua', 'যেমন: আয়েশা সিদ্দিকা')}
-                      className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
-                    />
+              {/* Optional display name only when a valid full number does not match any saved contact */}
+              {Boolean(normalizedPhone) && !matchedKnownRecipient && (
+                <div className="animate-page-enter space-y-2.5">
+                  <div className="p-3 rounded-row bg-caution-soft flex items-start gap-2 text-caption text-caution">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      <strong className="font-semibold">
+                        {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
+                      </strong>{' '}
+                      —{' '}
+                      {tr(
+                        'This number is not in your saved demo contacts. Double-check the digits before sending.',
+                        'এই নম্বরটি আপনার সংরক্ষিত ডেমো তালিকায় নেই। পাঠানোর আগে নম্বরটি ভালোভাবে যাচাই করুন।'
+                      )}
+                    </span>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="recipient-custom-name"
+                      className="block text-caption font-medium text-ink mb-1.5"
+                    >
+                      {tr('Recipient label (optional)', 'প্রাপকের নাম (ঐচ্ছিক)')}
+                    </label>
+                    <div className="relative">
+                      <User
+                        className="w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="recipient-custom-name"
+                        type="text"
+                        value={customNameInput}
+                        onChange={(e) => setCustomNameInput(e.target.value)}
+                        placeholder={tr('e.g. Ayesha Siddiqua', 'যেমন: আয়েশা সিদ্দিকা')}
+                        className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-row bg-surface-card border border-line-strong focus:border-ink focus:outline-none text-body text-ink placeholder:text-ink-muted"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -497,25 +516,49 @@ export default function SendMoney() {
         {/* STEP 2: AMOUNT & DESTINATION */}
         {step === 2 && selectedRecipient && (
           <Card className="space-y-5">
-            {/* Verified Recipient Header Strip */}
+            {/* Recipient Header Strip */}
             <div className="p-3.5 sm:p-4 rounded-row bg-surface-canvas flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <UserAvatar
                   name={selectedRecipient.name}
                   color={selectedRecipient.avatarColor}
                   size="md"
-                  verified={selectedRecipient.kycVerified}
+                  verified={Boolean(selectedRecipient.kycVerified)}
                 />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-card-title text-ink leading-snug break-words">
                       {tr(selectedRecipient.name, selectedRecipient.nameBn)}
                     </h2>
-                    <Badge variant="emerald">{tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}</Badge>
+                    {selectedRecipient.kycVerified ? (
+                      <Badge variant="emerald">{tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}</Badge>
+                    ) : (
+                      <Badge variant="amber">
+                        {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-caption text-ink-muted num-tabular mt-0.5">
-                    {selectedRecipient.maskedPhone} · {tr('Trust', 'আস্থা')}{' '}
-                    {bnNum(selectedRecipient.trustScore)}/{bnNum(100)}
+                    {selectedRecipient.kycVerified ? (
+                      <>
+                        {selectedRecipient.maskedPhone}
+                        {selectedRecipient.trustScore != null && (
+                          <>
+                            {' '}
+                            · {tr('Trust', 'আস্থা')} {bnNum(selectedRecipient.trustScore)}/
+                            {bnNum(100)}
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {selectedRecipient.maskedPhone} ·{' '}
+                        {tr(
+                          'Not matched to a saved demo account',
+                          'সংরক্ষিত ডেমো অ্যাকাউন্টের সাথে মেলেনি'
+                        )}
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -847,6 +890,16 @@ export default function SendMoney() {
                   {tr(selectedRecipient.name, selectedRecipient.nameBn)}
                 </span>
               </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-ink-muted">{tr('Verification status', 'যাচাই অবস্থা')}</span>
+                {selectedRecipient.kycVerified ? (
+                  <Badge variant="emerald">{tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}</Badge>
+                ) : (
+                  <Badge variant="amber">
+                    {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
+                  </Badge>
+                )}
+              </div>
               <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">{tr('Destination', 'গন্তব্য')}</span>
                 <span className="font-semibold text-brand-ink text-right break-words">
@@ -1023,11 +1076,24 @@ export default function SendMoney() {
                 <strong className="font-semibold">
                   {completedReceipt.walletType === 'PURPOSE'
                     ? tr(completedReceipt.campaignTitle, completedReceipt.campaignTitleBn)
+                    : completedReceipt.recipientVerified === false &&
+                      completedReceipt.counterparty === 'Unverified recipient'
+                    ? isBn
+                      ? `পরিচয় যাচাই হয়নি (${completedReceipt.counterpartyPhone})`
+                      : `Unverified recipient (${completedReceipt.counterpartyPhone})`
                     : isBn
                     ? `${completedReceipt.counterpartyBn || completedReceipt.counterparty}-এর পার্সোনাল ওয়ালেট`
                     : `${completedReceipt.counterparty}’s personal wallet`}
                 </strong>
               </p>
+
+              {completedReceipt.recipientVerified === false && (
+                <div className="mt-2 flex justify-center">
+                  <Badge variant="amber">
+                    {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
+                  </Badge>
+                </div>
+              )}
 
               <p className="text-caption text-ink-muted num-tabular mt-1">
                 {tr('Remaining available balance:', 'আপনার অবশিষ্ট ব্যালেন্স:')}{' '}
@@ -1047,7 +1113,14 @@ export default function SendMoney() {
               </Button>
 
               {completedReceipt.walletType === 'PURPOSE' ? (
-                <Link to="/ledger" className="w-full">
+                <Link
+                  to={
+                    completedReceipt.campaignId
+                      ? `/ledger/${completedReceipt.campaignId}`
+                      : '/ledger'
+                  }
+                  className="w-full"
+                >
                   <Button
                     variant="secondary"
                     size="lg"

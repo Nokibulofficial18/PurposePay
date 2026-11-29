@@ -77,9 +77,47 @@ export function formatTimestamp(dateInput = new Date(), lang = 'en') {
   });
 }
 
+/**
+ * Converts Bengali numerals ০-৯ into ASCII digits 0-9
+ */
+export function toAsciiDigits(input) {
+  if (input === null || input === undefined) return '';
+  return String(input).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+}
+
+/**
+ * Normalizes a Bangladesh mobile number into canonical 11-digit local form (01XXXXXXXXX).
+ * Supports Bangla digits, spaces, hyphens, parentheses, 01..., and +8801... / 8801... formats.
+ * Returns null for partial fragments or invalid numbers.
+ */
+export function normalizeBDPhone(input) {
+  if (!input) return null;
+  const ascii = toAsciiDigits(input).trim();
+  const digits = ascii.replace(/\D/g, '');
+
+  let local = null;
+  if (digits.length === 13 && digits.startsWith('8801')) {
+    local = digits.slice(2);
+  } else if (digits.length === 11 && digits.startsWith('01')) {
+    local = digits;
+  } else {
+    return null;
+  }
+
+  // Bangladesh mobile operator prefixes: 013–019 followed by 8 digits
+  if (!/^01[3-9]\d{8}$/.test(local)) {
+    return null;
+  }
+  return local;
+}
+
 export function maskPhoneNumber(phone) {
   if (!phone) return '+880 17XX-XXXXXX';
-  const cleaned = phone.replace(/\s+/g, '');
+  const normalized = normalizeBDPhone(phone);
+  if (normalized) {
+    return `+880 ${normalized.slice(1, 5)}-XXXX${normalized.slice(-2)}`;
+  }
+  const cleaned = toAsciiDigits(phone).replace(/\s+/g, '');
   if (cleaned.length >= 11) {
     const lastTwo = cleaned.slice(-2);
     const prefix = cleaned.startsWith('+880') ? cleaned.slice(0, 7) : '+880 17';

@@ -28,6 +28,11 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
       )
     : isCashOut
     ? tr('Agent counter cash-out', 'এজেন্ট কাউন্টার ক্যাশ-আউট')
+    : transaction.recipientVerified === false &&
+      transaction.counterparty === 'Unverified recipient'
+    ? isBn
+      ? `পরিচয় যাচাই হয়নি (${transaction.counterpartyPhone})`
+      : `Unverified recipient (${transaction.counterpartyPhone})`
     : isBn
     ? `${transaction.counterpartyBn || transaction.counterparty}-এর পার্সোনাল ওয়ালেট`
     : `${transaction.counterparty}’s personal wallet`;
@@ -61,8 +66,8 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
       onClose={onClose}
       title={tr('Transaction Receipt', 'লেনদেনের রসিদ')}
       subtitle={tr(
-        'Verified in-app voucher (simulated demo)',
-        'যাচাইকৃত ইন-অ্যাপ পেমেন্ট ভাউচার (সিমুলেটেড ডেমো)'
+        'Demo in-app voucher (simulated)',
+        'ডেমো ইন-অ্যাপ পেমেন্ট ভাউচার (সিমুলেটেড)'
       )}
     >
       <div className="space-y-4">
@@ -116,6 +121,21 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
                 {tr(transaction.counterparty, transaction.counterpartyBn)}
               </span>
             </div>
+
+            {!isIncoming && !isCashOut && typeof transaction.recipientVerified === 'boolean' && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-ink-muted shrink-0">
+                  {tr('Recipient identity', 'প্রাপকের পরিচয়')}
+                </span>
+                {transaction.recipientVerified ? (
+                  <Badge variant="emerald">{tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}</Badge>
+                ) : (
+                  <Badge variant="amber">
+                    {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
+                  </Badge>
+                )}
+              </div>
+            )}
 
             <div className="flex items-start justify-between gap-3">
               <span className="text-ink-muted shrink-0">
@@ -188,7 +208,11 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
             {tr('Save / Share receipt', 'রসিদ সংরক্ষণ / শেয়ার')}
           </Button>
           {isPurpose && (
-            <Link to="/ledger" onClick={onClose} className="w-full">
+            <Link
+              to={transaction.campaignId ? `/ledger/${transaction.campaignId}` : '/ledger'}
+              onClick={onClose}
+              className="w-full"
+            >
               <Button
                 variant="primary"
                 size="md"

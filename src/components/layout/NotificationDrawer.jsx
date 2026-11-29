@@ -125,7 +125,7 @@ export default function NotificationDrawer() {
                     name={item.senderName}
                     color={item.senderColor}
                     size="md"
-                    verified={item.senderVerified}
+                    verified={Boolean(item.senderVerified)}
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 pr-4">
@@ -151,9 +151,14 @@ export default function NotificationDrawer() {
                       >
                         {tr(item.walletLabel, item.walletLabelBn)}
                       </Badge>
-                      {item.senderVerified && (
+                      {item.senderVerified === true && (
                         <span className="text-micro text-positive font-medium">
                           • {tr('KYC Verified', 'কেওয়াইসি যাচাইকৃত')}
+                        </span>
+                      )}
+                      {item.senderVerified === false && (
+                        <span className="text-micro text-caution font-semibold">
+                          • {tr('Unverified recipient', 'পরিচয় যাচাই হয়নি')}
                         </span>
                       )}
                     </div>

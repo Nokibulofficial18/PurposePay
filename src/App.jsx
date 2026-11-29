@@ -20,7 +20,9 @@ export default function App() {
             <Route path="/agents" element={<AgentFinder />} />
             <Route path="/send" element={<SendMoney />} />
             <Route path="/campaigns" element={<PurposeCampaigns />} />
+            <Route path="/campaigns/:campaignId" element={<PurposeCampaigns />} />
             <Route path="/ledger" element={<TransparentLedger />} />
+            <Route path="/ledger/:campaignId" element={<TransparentLedger />} />
             <Route path="/activity" element={<ActivityHistory />} />
             <Route path="/profile" element={<ProfileSettings />} />
             <Route path="*" element={<Navigate to="/" replace />} />

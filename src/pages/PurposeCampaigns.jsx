@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ShieldCheck,
   HeartHandshake,
@@ -10,11 +10,13 @@ import {
   FileSpreadsheet,
   PlusCircle,
   Copy,
+  Check,
   Eye,
   ArrowRight,
   UserCheck,
   ChevronDown,
   Wrench,
+  AlertCircle,
 } from 'lucide-react';
 import { usePurposePay } from '../context/PurposePayContext';
 import { UserAvatar, StylizedQRCode } from '../assets/BrandAssets';
@@ -22,7 +24,9 @@ import Card from '../components/common/Card';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
+import EmptyState from '../components/common/EmptyState';
 import WithdrawalRequestModal from '../components/campaigns/WithdrawalRequestModal';
+import PendingWithdrawalsPanel from '../components/campaigns/PendingWithdrawalsPanel';
 
 function getBudgetStatusVariant(status = '') {
   const lower = status.toLowerCase();
@@ -74,7 +78,9 @@ function ExpandableSection({ title, meta, defaultOpen = false, children }) {
  */
 export default function PurposeCampaigns() {
   const navigate = useNavigate();
+  const { campaignId: routeCampaignId } = useParams();
   const {
+    language,
     isBn,
     tr,
     bnNum,
@@ -84,14 +90,23 @@ export default function PurposeCampaigns() {
     campaigns,
     selectedCampaign,
     setSelectedCampaignId,
+    pendingWithdrawals,
     sendMoney,
     setSendPreFill,
     addToast,
     setActiveReceiptModal,
   } = usePurposePay();
 
+  // Resolve URL-addressed campaign directly on frame 0 so fresh-tab share links work immediately
+  const routeMatchedCampaign = routeCampaignId
+    ? campaigns.find((c) => c.id === routeCampaignId) || null
+    : null;
+  const isUnknownCampaignRoute = Boolean(routeCampaignId && !routeMatchedCampaign);
+  const activeCampaign = routeMatchedCampaign || selectedCampaign;
+
   const [donateModalOpen, setDonateModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareCopyState, setShareCopyState] = useState('idle'); // 'idle' | 'copied' | 'manual'
   const [withdrawalModalOpen, setWithdrawalModalOpen] = useState(false);
   const [inspectDoc, setInspectDoc] = useState(null);
   const [organizerToolsOpen, setOrganizerToolsOpen] = useState(false);
@@ -99,15 +114,43 @@ export default function PurposeCampaigns() {
 
   const panelsRef = useRef(null);
   const switchAnimRef = useRef(null);
+  const shareInputRef = useRef(null);
+
+  useEffect(() => {
+    if (routeMatchedCampaign && routeMatchedCampaign.id !== selectedCampaign.id) {
+      setSelectedCampaignId(routeMatchedCampaign.id);
+    }
+  }, [routeMatchedCampaign, selectedCampaign.id, setSelectedCampaignId]);
+
+  useEffect(() => {
+    if (shareModalOpen) {
+      setShareCopyState('idle');
+    }
+  }, [shareModalOpen, activeCampaign?.id]);
+
+  const activePendingCount = pendingWithdrawals.filter(
+    (req) => req.campaignId === activeCampaign?.id
+  ).length;
+
+  useEffect(() => {
+    if (activePendingCount > 0) {
+      setOrganizerToolsOpen(true);
+    }
+  }, [activePendingCount]);
 
   const handleSelectCampaignTab = (nextId) => {
-    if (nextId === selectedCampaign.id) return;
+    if (nextId === activeCampaign.id) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    if (prefersReduced || !panelsRef.current || typeof panelsRef.current.animate !== 'function') {
+    const commitSwitch = () => {
       setSelectedCampaignId(nextId);
+      navigate(`/campaigns/${nextId}`, { replace: true });
+    };
+
+    if (prefersReduced || !panelsRef.current || typeof panelsRef.current.animate !== 'function') {
+      commitSwitch();
       return;
     }
 
@@ -124,7 +167,7 @@ export default function PurposeCampaigns() {
       .catch(() => {})
       .then(() => {
         if (switchAnimRef.current !== outAnim) return;
-        setSelectedCampaignId(nextId);
+        commitSwitch();
         requestAnimationFrame(() => {
           outAnim.cancel();
           if (!panelsRef.current) return;
@@ -151,8 +194,11 @@ export default function PurposeCampaigns() {
     );
   }, [isBn]);
 
+  const activeCampaignId = activeCampaign?.id || null;
+
   // Animate campaign progress bar once when campaign opens (instant under reduced motion)
   useEffect(() => {
+    if (!activeCampaignId) return undefined;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -165,10 +211,38 @@ export default function PurposeCampaigns() {
       requestAnimationFrame(() => setBarReady(true));
     });
     return () => cancelAnimationFrame(frame);
-  }, [selectedCampaign.id]);
+  }, [activeCampaignId]);
+
+  if (isUnknownCampaignRoute) {
+    return (
+      <div className="space-y-6 w-full">
+        <div data-stage="heading">
+          <h1 className="page-heading text-ink">
+            {tr('Campaign not found', 'ক্যাম্পেইন পাওয়া যায়নি')}
+          </h1>
+          <p className="text-caption sm:text-body text-ink-muted mt-1">
+            {tr(
+              `No demo campaign matches ID “${routeCampaignId}”.`,
+              `“${routeCampaignId}” আইডির কোনো ডেমো ক্যাম্পেইন পাওয়া যায়নি।`
+            )}
+          </p>
+        </div>
+        <EmptyState
+          icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}
+          title={tr('Campaign not found', 'ক্যাম্পেইন পাওয়া যায়নি')}
+          description={tr(
+            'Check the shared campaign link or return to the active PurposePay campaigns.',
+            'শেয়ার করা ক্যাম্পেইন লিংকটি যাচাই করুন অথবা সক্রিয় পারপাস-পে ক্যাম্পেইন তালিকায় ফিরে যান।'
+          )}
+          actionLabel={tr('View all campaigns', 'সব ক্যাম্পেইন দেখুন')}
+          onAction={() => navigate('/campaigns')}
+        />
+      </div>
+    );
+  }
 
   const organizerRecipient =
-    recipients.find((r) => r.activeCampaignId === selectedCampaign.id) || recipients[0];
+    recipients.find((r) => r.activeCampaignId === activeCampaign.id) || recipients[0];
 
   const handleQuickDonateSubmit = (e) => {
     e.preventDefault();
@@ -183,7 +257,7 @@ export default function PurposeCampaigns() {
     const res = sendMoney({
       recipient: organizerRecipient,
       walletType: 'PURPOSE',
-      campaignId: selectedCampaign.id,
+      campaignId: activeCampaign.id,
       amount: num,
       note: quickNote,
       isAnonymous: quickAnon,
@@ -203,16 +277,42 @@ export default function PurposeCampaigns() {
     setSendPreFill({
       recipientId: organizerRecipient.id,
       walletType: 'PURPOSE',
-      campaignId: selectedCampaign.id,
+      campaignId: activeCampaign.id,
       suggestedAmount: quickAmount || '2000',
     });
     navigate('/send');
   };
 
-  const shareUrl = `https://purposepay-demo.app/campaigns/${selectedCampaign.id}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const shareUrl = `${origin}/campaigns/${activeCampaign.id}`;
+
+  const handleCopyShareUrl = async () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareCopyState('copied');
+        addToast({
+          title: 'Link copied',
+          titleBn: 'লিংক কপি হয়েছে',
+          message: 'Campaign share link copied to clipboard.',
+          messageBn: 'ক্যাম্পেইনের শেয়ার লিংক ক্লিপবোর্ডে কপি হয়েছে।',
+          variant: 'success',
+        });
+        return;
+      } catch {
+        // Fall through to selectable manual copy state without claiming success
+      }
+    }
+    setShareCopyState('manual');
+    requestAnimationFrame(() => {
+      shareInputRef.current?.focus();
+      shareInputRef.current?.select();
+    });
+  };
+
   const guardianList = isBn
-    ? selectedCampaign.guardiansBn || selectedCampaign.guardians
-    : selectedCampaign.guardians;
+    ? activeCampaign.guardiansBn || activeCampaign.guardians
+    : activeCampaign.guardians;
 
   return (
     <div className="space-y-6 w-full">
@@ -232,7 +332,7 @@ export default function PurposeCampaigns() {
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {campaigns.map((camp) => {
-            const active = camp.id === selectedCampaign.id;
+            const active = camp.id === activeCampaign.id;
             return (
               <button
                 key={camp.id}
@@ -264,7 +364,7 @@ export default function PurposeCampaigns() {
           <Card padding="p-5 sm:p-6" className="shadow-raised space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="purpose">
-                {tr(selectedCampaign.category, selectedCampaign.categoryBn)}
+                {tr(activeCampaign.category, activeCampaign.categoryBn)}
               </Badge>
               <span className="inline-flex items-center gap-1.5 text-caption font-medium text-positive">
                 <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -274,33 +374,33 @@ export default function PurposeCampaigns() {
 
             <div className="space-y-3">
               <h2 className="page-heading text-ink">
-                {tr(selectedCampaign.title, selectedCampaign.titleBn)}
+                {tr(activeCampaign.title, activeCampaign.titleBn)}
               </h2>
 
               {/* Verified Organizer */}
               <div className="p-3.5 rounded-row bg-surface-canvas flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar
-                    name={selectedCampaign.organizer.name}
-                    color={selectedCampaign.organizer.avatarColor}
+                    name={activeCampaign.organizer.name}
+                    color={activeCampaign.organizer.avatarColor}
                     size="md"
-                    verified={selectedCampaign.organizer.verified}
+                    verified={activeCampaign.organizer.verified}
                   />
                   <div className="min-w-0">
                     <p className="text-card-title text-ink leading-snug">
                       {tr('Organized by ', 'সংগঠক: ')}
-                      {tr(selectedCampaign.organizer.name, selectedCampaign.organizer.nameBn)}
+                      {tr(activeCampaign.organizer.name, activeCampaign.organizer.nameBn)}
                     </p>
                     <p className="text-caption text-ink-muted num-tabular">
-                      {tr(selectedCampaign.organizer.role, selectedCampaign.organizer.roleBn)} ·{' '}
-                      {selectedCampaign.organizer.maskedPhone}
+                      {tr(activeCampaign.organizer.role, activeCampaign.organizer.roleBn)} ·{' '}
+                      {activeCampaign.organizer.maskedPhone}
                     </p>
                   </div>
                 </div>
                 <Badge variant="emerald">
                   {tr(
-                    `KYC Verified · Trust ${selectedCampaign.organizer.trustScore}/100`,
-                    `কেওয়াইসি যাচাইকৃত · আস্থা ${bnNum(selectedCampaign.organizer.trustScore)}/১০০`
+                    `KYC Verified · Trust ${activeCampaign.organizer.trustScore}/100`,
+                    `কেওয়াইসি যাচাইকৃত · আস্থা ${bnNum(activeCampaign.organizer.trustScore)}/১০০`
                   )}
                 </Badge>
               </div>
@@ -311,24 +411,24 @@ export default function PurposeCampaigns() {
               <div className="flex items-baseline justify-between gap-3">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 num-tabular min-w-0">
                   <span className="hero-balance text-positive">
-                    {fmtBDT(selectedCampaign.totalCollected)}
+                    {fmtBDT(activeCampaign.totalCollected)}
                   </span>
                   <span className="text-body text-ink-muted">
                     {tr(
-                      `raised of ${fmtBDT(selectedCampaign.goalAmount)} target`,
-                      `সংগৃহীত (লক্ষ্য ${fmtBDT(selectedCampaign.goalAmount)})`
+                      `raised of ${fmtBDT(activeCampaign.goalAmount)} target`,
+                      `সংগৃহীত (লক্ষ্য ${fmtBDT(activeCampaign.goalAmount)})`
                     )}
                   </span>
                 </div>
                 <span className="text-body font-semibold text-brand-ink num-tabular shrink-0">
-                  {bnNum(selectedCampaign.progressPercent)}%
+                  {bnNum(activeCampaign.progressPercent)}%
                 </span>
               </div>
 
               <div className="w-full h-3 rounded-full bg-surface-card overflow-hidden">
                 <div
                   className="motion-spatial h-full rounded-full bg-brand-progress transition-[width] duration-panel ease-out"
-                  style={{ width: barReady ? `${selectedCampaign.progressPercent}%` : '0%' }}
+                  style={{ width: barReady ? `${activeCampaign.progressPercent}%` : '0%' }}
                 />
               </div>
 
@@ -336,15 +436,15 @@ export default function PurposeCampaigns() {
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-brand-ink shrink-0" aria-hidden="true" />
                   {tr(
-                    `${selectedCampaign.donorsCount} donors`,
-                    `${bnNum(selectedCampaign.donorsCount)} জন দাতা`
+                    `${activeCampaign.donorsCount} donors`,
+                    `${bnNum(activeCampaign.donorsCount)} জন দাতা`
                   )}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-positive shrink-0" aria-hidden="true" />
                   {tr(
-                    `${selectedCampaign.daysRemaining} days left`,
-                    `${bnNum(selectedCampaign.daysRemaining)} দিন বাকি`
+                    `${activeCampaign.daysRemaining} days left`,
+                    `${bnNum(activeCampaign.daysRemaining)} দিন বাকি`
                   )}
                 </span>
               </div>
@@ -395,7 +495,7 @@ export default function PurposeCampaigns() {
                   </p>
                 </div>
                 <Link
-                  to="/ledger"
+                  to={`/ledger/${activeCampaign.id}`}
                   className="press-scale shrink-0 inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-full bg-surface-canvas border border-line-strong hover:bg-surface-sunken text-caption font-semibold text-brand-ink"
                 >
                   <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -411,7 +511,7 @@ export default function PurposeCampaigns() {
                     {tr('Total raised', 'মোট সংগৃহীত')}
                   </span>
                   <span className="text-[15px] sm:text-title text-ink font-bold num-tabular block truncate">
-                    {fmtBDT(selectedCampaign.totalCollected)}
+                    {fmtBDT(activeCampaign.totalCollected)}
                   </span>
                 </div>
                 <div className="p-3 sm:p-4 rounded-row bg-brand-soft/65 space-y-0.5 sm:space-y-1 min-w-0">
@@ -419,7 +519,7 @@ export default function PurposeCampaigns() {
                     {tr('Total spent', 'মোট ব্যয়কৃত')}
                   </span>
                   <span className="text-[15px] sm:text-title text-brand-ink font-bold num-tabular block truncate">
-                    {fmtBDT(selectedCampaign.totalOutflow)}
+                    {fmtBDT(activeCampaign.totalOutflow)}
                   </span>
                 </div>
                 <div className="p-3 sm:p-4 rounded-row bg-positive-soft/75 space-y-0.5 sm:space-y-1 min-w-0">
@@ -427,7 +527,7 @@ export default function PurposeCampaigns() {
                     {tr('Remaining funds', 'অবশিষ্ট তহবিল')}
                   </span>
                   <span className="text-[15px] sm:text-title text-positive font-bold num-tabular block truncate">
-                    {fmtBDT(selectedCampaign.heldBalance)}
+                    {fmtBDT(activeCampaign.heldBalance)}
                   </span>
                 </div>
               </div>
@@ -438,16 +538,16 @@ export default function PurposeCampaigns() {
               defaultOpen
               title={tr('Budget & itemized disbursements', 'বাজেট ও খাতওয়ারি ব্যয়ের তালিকা')}
               meta={tr(
-                `${selectedCampaign.budgetBreakdown.length} budget items · Target ${fmtBDT(
-                  selectedCampaign.goalAmount
+                `${activeCampaign.budgetBreakdown.length} budget items · Target ${fmtBDT(
+                  activeCampaign.goalAmount
                 )}`,
-                `${bnNum(selectedCampaign.budgetBreakdown.length)}টি খাত · লক্ষ্য ${fmtBDT(
-                  selectedCampaign.goalAmount
+                `${bnNum(activeCampaign.budgetBreakdown.length)}টি খাত · লক্ষ্য ${fmtBDT(
+                  activeCampaign.goalAmount
                 )}`
               )}
             >
               <div className="space-y-2.5 pt-2">
-                {selectedCampaign.budgetBreakdown.map((row, idx) => (
+                {activeCampaign.budgetBreakdown.map((row, idx) => (
                   <div
                     key={idx}
                     className="p-3.5 rounded-row bg-surface-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
@@ -473,12 +573,12 @@ export default function PurposeCampaigns() {
               defaultOpen
               title={tr('Supporting documents & receipts', 'সহায়ক প্রমাণপত্র ও রসিদসমূহ')}
               meta={tr(
-                `${selectedCampaign.supportingDocs.length} verified documents uploaded`,
-                `${bnNum(selectedCampaign.supportingDocs.length)}টি যাচাইকৃত নথি যুক্ত`
+                `${activeCampaign.supportingDocs.length} verified documents uploaded`,
+                `${bnNum(activeCampaign.supportingDocs.length)}টি যাচাইকৃত নথি যুক্ত`
               )}
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {selectedCampaign.supportingDocs.map((doc) => (
+                {activeCampaign.supportingDocs.map((doc) => (
                   <div
                     key={doc.id}
                     className="p-3.5 rounded-row bg-surface-canvas flex flex-col justify-between gap-3"
@@ -549,17 +649,17 @@ export default function PurposeCampaigns() {
             <ExpandableSection
               title={tr('Case background & updates', 'উদ্যোগের বিস্তারিত ও আপডেট')}
               meta={tr(
-                `${selectedCampaign.updates.length} verified updates`,
-                `${bnNum(selectedCampaign.updates.length)}টি যাচাইকৃত আপডেট`
+                `${activeCampaign.updates.length} verified updates`,
+                `${bnNum(activeCampaign.updates.length)}টি যাচাইকৃত আপডেট`
               )}
             >
               <div className="space-y-4 pt-2">
                 <p className="text-body text-ink-muted leading-relaxed">
-                  {tr(selectedCampaign.story, selectedCampaign.storyBn)}
+                  {tr(activeCampaign.story, activeCampaign.storyBn)}
                 </p>
 
                 <div className="space-y-3 pt-2 border-t border-line">
-                  {selectedCampaign.updates.map((upd, idx) => (
+                  {activeCampaign.updates.map((upd, idx) => (
                     <div key={idx} className="relative pl-4 border-l-2 border-line-strong space-y-0.5">
                       <span
                         aria-hidden="true"
@@ -577,7 +677,7 @@ export default function PurposeCampaigns() {
             </ExpandableSection>
           </section>
 
-          {/* 3. Organizer / Demo Controls (separated away from donor actions) */}
+          {/* 3. Organizer / Demo Controls (with multi-step guardian simulation kept separate from completed spending) */}
           <div className="rounded-card border border-dashed border-line-strong bg-surface-canvas p-4">
             <button
               type="button"
@@ -585,15 +685,25 @@ export default function PurposeCampaigns() {
               aria-expanded={organizerToolsOpen}
               className="press-scale w-full flex items-center justify-between gap-3 text-left"
             >
-              <span className="inline-flex items-center gap-2 text-caption font-semibold text-ink-muted">
+              <span className="inline-flex items-center gap-2 text-caption font-semibold text-ink-muted flex-wrap">
                 <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {tr(
-                  'Organizer & demo controls (simulate disbursement)',
-                  'সংগঠক ও ডেমো নিয়ন্ত্রণ (অর্থ উত্তোলন সিমুলেট)'
+                <span>
+                  {tr(
+                    'Organizer & demo controls (withdrawal & guardian simulation)',
+                    'সংগঠক ও ডেমো নিয়ন্ত্রণ (উত্তোলন ও অভিভাবক সিমুলেশন)'
+                  )}
+                </span>
+                {activePendingCount > 0 && (
+                  <Badge variant="purpose">
+                    {tr(
+                      `${activePendingCount} pending`,
+                      `${bnNum(activePendingCount)}টি অপেক্ষমাণ`
+                    )}
+                  </Badge>
                 )}
               </span>
               <ChevronDown
-                className={`w-4 h-4 text-ink-muted transition-transform duration-fast ${
+                className={`w-4 h-4 text-ink-muted transition-transform duration-fast shrink-0 ${
                   organizerToolsOpen ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
@@ -605,8 +715,8 @@ export default function PurposeCampaigns() {
                 <div className="pt-3 mt-3 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-caption text-ink-muted">
                     {tr(
-                      'Test how an organizer logs a reason-documented, guardian-approved withdrawal onto the Public Ledger.',
-                      'পরীক্ষা করে দেখুন কীভাবে সংগঠক কারণ ও অভিভাবক অনুমোদনসহ একটি অর্থ উত্তোলন পাবলিক লেজারে যুক্ত করেন।'
+                      'Submit a pending organizer request (0/3), then simulate 2 distinct guardian approvals before it posts to the Public Ledger.',
+                      'একটি অপেক্ষমাণ অনুরোধ (০/৩) জমা দিন, তারপর পাবলিক লেজারে যুক্ত হওয়ার আগে ২ জন ভিন্ন অভিভাবকের অনুমোদন সিমুলেট করুন।'
                     )}
                   </p>
                   <Button
@@ -616,9 +726,11 @@ export default function PurposeCampaigns() {
                     leftIcon={<PlusCircle className="w-4 h-4" aria-hidden="true" />}
                     onClick={() => setWithdrawalModalOpen(true)}
                   >
-                    {tr('Simulate withdrawal', 'উত্তোলন সিমুলেট করুন')}
+                    {tr('Request withdrawal', 'উত্তোলন অনুরোধ করুন')}
                   </Button>
                 </div>
+
+                <PendingWithdrawalsPanel campaign={activeCampaign} />
               </div>
             </div>
           </div>
@@ -630,12 +742,12 @@ export default function PurposeCampaigns() {
         isOpen={donateModalOpen}
         onClose={() => setDonateModalOpen(false)}
         title={tr(
-          `Donate to ${selectedCampaign.title}`,
-          `${selectedCampaign.titleBn || selectedCampaign.title}-এ অনুদান দিন`
+          `Donate to ${activeCampaign.title}`,
+          `${activeCampaign.titleBn || activeCampaign.title}-এ অনুদান দিন`
         )}
         subtitle={tr(
-          'Routed directly into the segregated campaign vault & recorded on the Public Ledger',
-          'সরাসরি পৃথক ক্যাম্পেইন ভল্টে জমা হবে এবং পাবলিক লেজারে প্রকাশিত হবে'
+          'Routed directly into the segregated campaign vault & recorded on this campaign’s Public Ledger',
+          'সরাসরি পৃথক ক্যাম্পেইন ভল্টে জমা হবে এবং এই ক্যাম্পেইনের পাবলিক লেজারে প্রকাশিত হবে'
         )}
       >
         <form onSubmit={handleQuickDonateSubmit} className="space-y-4">
@@ -751,35 +863,65 @@ export default function PurposeCampaigns() {
         onClose={() => setShareModalOpen(false)}
         title={tr('Share campaign', 'ক্যাম্পেইন শেয়ার করুন')}
         subtitle={tr(
-          'Donors can inspect hospital proof and the live ledger before contributing',
-          'দাতারা অনুদানের আগেই হাসপাতালের প্রমাণপত্র ও লাইভ লেজার দেখতে পারবেন'
+          'Open this link in any browser tab to view this exact campaign and its Public Ledger',
+          'যেকোনো ব্রাউজার ট্যাবে এই লিংকটি খুললে সরাসরি এই ক্যাম্পেইন ও পাবলিক লেজার দেখা যাবে'
         )}
       >
         <div className="space-y-4 text-center">
           <div className="flex justify-center">
-            <StylizedQRCode code={selectedCampaign.id.toUpperCase()} accent="#FE754D" size={148} />
+            <StylizedQRCode
+              code={activeCampaign.id.toUpperCase()}
+              accent="#FE754D"
+              size={140}
+              lang={language}
+              showCaption
+            />
           </div>
-          <div className="p-3 rounded-row bg-surface-card flex items-center justify-between gap-2 text-caption">
-            <span className="font-mono text-ink-muted truncate">{shareUrl}</span>
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-              onClick={() => {
-                if (navigator?.clipboard?.writeText) {
-                  navigator.clipboard.writeText(shareUrl).catch(() => {});
-                }
-                addToast({
-                  title: 'Campaign Link Copied',
-                  titleBn: 'ক্যাম্পেইনের লিংক কপি হয়েছে',
-                  message: 'Verified PurposePay campaign URL copied to clipboard.',
-                  messageBn: 'যাচাইকৃত পারপাস-পে ক্যাম্পেইনের লিংক ক্লিপবোর্ডে কপি হয়েছে।',
-                  variant: 'success',
-                });
-              }}
+
+          <div className="space-y-2 text-left">
+            <label
+              htmlFor="campaign-share-url"
+              className="block text-micro font-medium text-ink-muted"
             >
-              {tr('Copy', 'কপি')}
-            </Button>
+              {tr('Direct campaign link', 'ক্যাম্পেইনের সরাসরি লিংক')}
+            </label>
+            <div className="p-2 rounded-row bg-surface-card border border-line-strong flex items-center gap-2 text-caption">
+              <input
+                ref={shareInputRef}
+                id="campaign-share-url"
+                type="text"
+                readOnly
+                value={shareUrl}
+                onFocus={(e) => e.target.select()}
+                className="flex-1 min-w-0 bg-transparent px-2 py-1 font-mono text-caption text-ink focus:outline-none select-all"
+              />
+              <Button
+                variant={shareCopyState === 'copied' ? 'emerald' : 'primary'}
+                size="sm"
+                className="shrink-0"
+                leftIcon={
+                  shareCopyState === 'copied' ? (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  )
+                }
+                onClick={handleCopyShareUrl}
+              >
+                {shareCopyState === 'copied'
+                  ? tr('Link copied', 'লিংক কপি হয়েছে')
+                  : tr('Copy link', 'লিংক কপি')}
+              </Button>
+            </div>
+
+            {shareCopyState === 'manual' && (
+              <p role="status" className="text-micro text-caution font-medium px-1">
+                {tr(
+                  'Clipboard permission unavailable — the link above is selected so you can copy it manually.',
+                  'ক্লিপবোর্ড অনুমতি পাওয়া যায়নি — ওপরের লিংকটি সিলেক্ট করা আছে, হাতে কপি করুন।'
+                )}
+              </p>
+            )}
           </div>
         </div>
       </Modal>
@@ -831,9 +973,10 @@ export default function PurposeCampaigns() {
       </Modal>
 
       <WithdrawalRequestModal
-        campaign={selectedCampaign}
+        campaign={activeCampaign}
         isOpen={withdrawalModalOpen}
         onClose={() => setWithdrawalModalOpen(false)}
+        onSubmitted={() => setOrganizerToolsOpen(true)}
       />
     </div>
   );

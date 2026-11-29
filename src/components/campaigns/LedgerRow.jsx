@@ -27,8 +27,8 @@ export default function LedgerRow({ entry, onInspectProof }) {
       navigator.clipboard.writeText(entry.txnId).catch(() => {});
     }
     addToast({
-      title: 'Ledger Hash Copied',
-      titleBn: 'লেজার হ্যাশ কপি হয়েছে',
+      title: 'Transaction ID Copied',
+      titleBn: 'লেনদেন আইডি কপি হয়েছে',
       message: `${entry.txnId} copied to clipboard.`,
       messageBn: `${entry.txnId} ক্লিপবোর্ডে কপি হয়েছে।`,
       variant: 'info',
@@ -108,7 +108,7 @@ export default function LedgerRow({ entry, onInspectProof }) {
           <div className="px-4 pb-4 pt-3 mx-4 mb-3 rounded-row bg-surface-card/90 space-y-2.5 text-caption">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-ink-muted">
-                {tr('Ledger transaction hash', 'লেজার লেনদেন হ্যাশ')}
+                {tr('Transaction ID', 'লেনদেন আইডি')}
               </span>
               <button
                 type="button"

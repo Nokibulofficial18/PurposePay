@@ -8,9 +8,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  KeyRound,
 } from 'lucide-react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
+import Badge from '../common/Badge';
 import LiquidityBadge from './LiquidityBadge';
 import { StylizedQRCode } from '../../assets/BrandAssets';
 import { canBandCoverAmount, getLiquidityBandMeta } from '../../utils/formatters';
@@ -34,37 +36,51 @@ export default function ReservationModal({
     activeReservation,
     createReservation,
     cancelReservation,
+    expireActiveReservation,
+    dismissExpiredReservation,
     completeReservationPayout,
   } = usePurposePay();
 
   const [amount, setAmount] = useState('5000');
+  const [pickupCodeInput, setPickupCodeInput] = useState('');
   const [error, setError] = useState('');
+  const [payoutError, setPayoutError] = useState('');
   const [isLocking, setIsLocking] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
+
   const lockRef = useRef(false);
+  const completeLockRef = useRef(false);
 
-  const isReservedForThisAgent =
-    activeReservation && agent && activeReservation.agent.id === agent.id;
+  const isHoldForThisAgent = Boolean(
+    activeReservation && agent && activeReservation.agent.id === agent.id
+  );
+  const isActiveHoldForThisAgent = isHoldForThisAgent && activeReservation.status === 'ACTIVE';
+  const isExpiredHoldForThisAgent = isHoldForThisAgent && activeReservation.status === 'EXPIRED';
 
-  const { formatted: timerFormatted, progressPercent } = useCountdown(
-    activeReservation?.expiresAt,
+  const { formatted: timerFormatted, progressPercent, isExpired } = useCountdown(
+    isActiveHoldForThisAgent ? activeReservation.expiresAt : null,
     900,
     language
   );
 
+  const holdExpiredNow = isExpiredHoldForThisAgent || (isActiveHoldForThisAgent && isExpired);
+
   useEffect(() => {
     if (!agent) return;
     const requested = Number(defaultAmount);
-    if (requested >= 500 && canBandCoverAmount(agent.liquidityBand, requested)) {
-      setAmount(String(Math.min(requested, user.personalBalance)));
+    if (requested >= 500) {
+      setAmount(String(requested));
     } else if (agent.liquidityBand === 'LOW') {
       setAmount('2000');
     } else if (agent.liquidityBand === 'MEDIUM') {
-      setAmount('8000');
+      setAmount('5000');
     } else {
       setAmount('10000');
     }
     setError('');
-  }, [agent, defaultAmount, user.personalBalance]);
+    setPayoutError('');
+    setPickupCodeInput('');
+  }, [agent, defaultAmount, isOpen]);
 
   if (!agent) return null;
 
@@ -75,7 +91,7 @@ export default function ReservationModal({
     agent.liquidityBand === 'LOW'
       ? [1000, 2000, 3500, 4500]
       : agent.liquidityBand === 'MEDIUM'
-      ? [5000, 8000, 12000, 15000]
+      ? [5000, 8000, 12000, 19500]
       : [5000, 10000, 15000, 18000];
 
   const handleConfirmReserve = (e) => {
@@ -92,27 +108,16 @@ export default function ReservationModal({
       );
       return;
     }
+
     if (!canBandCoverAmount(agent.liquidityBand, numericAmount)) {
       setError(
         isBn
-          ? `এই এজেন্ট ${bandMeta.label} সীমার (${bandMeta.rangeText}) অন্তর্ভুক্ত এবং ${fmtBDT(
+          ? `এই দোকানের প্রকাশ্য ব্যান্ড (${bandMeta.rangeText}) ${fmtBDT(
               numericAmount
-            )} প্রদানের নিশ্চয়তা দিতে পারছেন না।`
-          : `This agent is in the ${bandMeta.label} band (${bandMeta.rangeText}) and cannot guarantee ${fmtBDT(
+            )} কভার করে না। অন্য দোকান বেছে নিন।`
+          : `This shop’s public range (${bandMeta.rangeText}) does not cover ${fmtBDT(
               numericAmount
-            )}.`
-      );
-      return;
-    }
-    if (numericAmount > user.personalBalance) {
-      setError(
-        isBn
-          ? `চাহিদাকৃত ক্যাশ-আউট আপনার ব্যবহারযোগ্য ব্যালেন্সের (${fmtBDT(
-              user.personalBalance
-            )}) চেয়ে বেশি।`
-          : `Requested cash-out exceeds your available balance (${fmtBDT(
-              user.personalBalance
-            )}).`
+            )}. Try another nearby shop.`
       );
       return;
     }
@@ -124,7 +129,7 @@ export default function ReservationModal({
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const delayMs = prefersReduced ? 0 : 240;
+    const delayMs = prefersReduced ? 0 : 220;
 
     setTimeout(() => {
       const res = createReservation({ agent, amount: numericAmount });
@@ -134,69 +139,129 @@ export default function ReservationModal({
 
       if (res?.error) {
         setError(res.error);
+      } else {
+        setPickupCodeInput('');
+        setPayoutError('');
       }
     }, delayMs);
   };
 
-  const handleSimulatePayout = () => {
-    completeReservationPayout();
+  const handleSimulatePickup = (e) => {
+    e?.preventDefault?.();
+    if (completeLockRef.current || isCompleting) return;
+    completeLockRef.current = true;
+    setIsCompleting(true);
+    setPayoutError('');
+
+    const res = completeReservationPayout({ enteredCode: pickupCodeInput });
+    completeLockRef.current = false;
+    setIsCompleting(false);
+
+    if (res?.error) {
+      setPayoutError(res.error);
+      return;
+    }
+
     onClose?.();
   };
+
+  const modalTitle = isHoldForThisAgent
+    ? holdExpiredNow
+      ? tr('Cash reservation expired', 'ক্যাশ রিজার্ভেশনের মেয়াদ শেষ')
+      : tr('Confirmed by demo agent', 'ডেমো এজেন্ট নিশ্চিত করেছেন')
+    : tr(agent.shopName, agent.shopNameBn);
+
+  const modalSubtitle = isHoldForThisAgent
+    ? holdExpiredNow
+      ? tr(
+          'This 15-minute hold expired and the reserved cash was released back to the demo shop',
+          '১৫ মিনিটের হোল্ডের মেয়াদ শেষ হয়েছে এবং রিজার্ভ করা ক্যাশ ডেমো দোকানে ফিরে গেছে'
+        )
+      : tr(
+          'Physical cash is held at the shop for 15 minutes. Your wallet is debited only when pickup is completed.',
+          'দোকানে ১৫ মিনিটের জন্য নগদ ক্যাশ সংরক্ষিত আছে। ক্যাশ সংগ্রহ সম্পন্ন হলেই কেবল ওয়ালেট থেকে টাকা কাটা হবে।'
+        )
+    : `${tr(agent.area, agent.areaBn)} · ${tr(agent.landmark, agent.landmarkBn)}`;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        isReservedForThisAgent
-          ? tr('Cash reservation confirmed', 'ক্যাশ রিজার্ভেশন নিশ্চিত হয়েছে')
-          : tr(agent.shopName, agent.shopNameBn)
-      }
-      subtitle={
-        isReservedForThisAgent
-          ? tr(
-              'Show this reservation code or QR at the agent counter within 15 minutes',
-              '১৫ মিনিটের মধ্যে এজেন্ট কাউন্টারে এই কোড বা কিউআর কোড দেখান'
-            )
-          : `${tr(agent.area, agent.areaBn)} · ${tr(agent.landmark, agent.landmarkBn)}`
-      }
+      title={modalTitle}
+      subtitle={modalSubtitle}
       maxWidth="max-w-lg"
     >
-      {isReservedForThisAgent ? (
+      {isHoldForThisAgent ? (
         <div className="space-y-4 animate-page-enter">
+          {/* Status & Hold Countdown Card */}
           <div className="p-4 rounded-card bg-surface-card shadow-card flex flex-col items-center text-center">
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-2">
+              <Badge variant={holdExpiredNow ? 'rose' : 'emerald'}>
+                {holdExpiredNow
+                  ? tr('Hold expired', 'মেয়াদ শেষ')
+                  : tr('Confirmed by demo agent', 'ডেমো এজেন্ট নিশ্চিত করেছেন')}
+              </Badge>
+            </div>
+
             <span className="text-caption font-medium text-ink-muted">
               {tr('Hold time remaining', 'রিজার্ভেশনের বাকি সময়')}
             </span>
-            <p className="hero-balance text-ink num-tabular mt-1">{timerFormatted}</p>
-            <div className="w-full max-w-xs h-2 rounded-full bg-surface-sunken mt-2.5 overflow-hidden">
+            <p
+              className={`hero-balance num-tabular mt-0.5 ${
+                holdExpiredNow ? 'text-negative' : 'text-ink'
+              }`}
+            >
+              {holdExpiredNow ? tr('00:00', '০০:০০') : timerFormatted}
+            </p>
+            <div className="w-full max-w-xs h-2 rounded-full bg-surface-sunken mt-2 overflow-hidden">
               <div
                 className="h-full bg-brand-progress transition-all duration-500"
-                style={{ width: `${progressPercent}%` }}
+                style={{ width: holdExpiredNow ? '0%' : `${progressPercent}%` }}
               />
             </div>
 
             <div className="mt-4">
-              <StylizedQRCode code={activeReservation.qrPayload} size={140} />
+              <StylizedQRCode
+                code={activeReservation.qrPayload}
+                size={132}
+                lang={language}
+                showCaption
+              />
             </div>
 
-            <div className="mt-3">
-              <p className="text-caption text-ink-muted">
-                {tr('6-digit counter code', '৬ সংখ্যার কাউন্টার কোড')}
+            <div className="mt-3 px-4 py-2.5 rounded-row bg-surface-canvas w-full">
+              <p className="text-micro sm:text-caption text-ink-muted">
+                {tr('6-digit reservation code', '৬ সংখ্যার রিজার্ভেশন কোড')}
               </p>
-              <p className="text-title-lg font-mono tracking-widest text-brand-ink num-tabular mt-0.5">
+              <p
+                data-testid="reservation-code-display"
+                className="text-title-lg font-mono tracking-[0.2em] text-brand-ink font-bold num-tabular mt-0.5 select-all"
+              >
                 #{bnNum(activeReservation.code)}
               </p>
             </div>
           </div>
 
+          {/* Summary Details */}
           <div className="p-4 rounded-card bg-surface-card shadow-card space-y-2.5 text-caption">
             <div className="flex justify-between gap-3">
               <span className="text-ink-muted">
-                {tr('Reserved cash amount', 'রিজার্ভ করা পরিমাণ')}
+                {tr('Held cash amount', 'সংরক্ষিত ক্যাশের পরিমাণ')}
               </span>
               <span className="font-semibold text-ink num-tabular text-right">
                 {fmtBDT(activeReservation.amount)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-muted">
+                {tr('Current wallet balance', 'বর্তমান ওয়ালেট ব্যালেন্স')}
+              </span>
+              <span
+                className={`font-semibold num-tabular text-right ${
+                  user.personalBalance < activeReservation.amount ? 'text-negative' : 'text-positive'
+                }`}
+              >
+                {fmtBDT(user.personalBalance)}
               </span>
             </div>
             <div className="flex justify-between gap-3">
@@ -215,34 +280,137 @@ export default function ReservationModal({
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-1">
-            <Button
-              variant="emerald"
-              size="lg"
-              fullWidth
-              leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
-              onClick={handleSimulatePayout}
+          {/* 6-Digit Reservation Code Input for Simulated Pickup */}
+          {!holdExpiredNow && (
+            <form onSubmit={handleSimulatePickup} className="space-y-3">
+              <div className="p-3.5 rounded-row bg-surface-card shadow-card space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="pickup-code-input"
+                    className="text-caption font-semibold text-ink inline-flex items-center gap-1.5"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-brand-ink shrink-0" aria-hidden="true" />
+                    <span>
+                      {tr(
+                        'Enter 6-digit code at counter',
+                        'কাউন্টারে ৬ সংখ্যার কোড দিন'
+                      )}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickupCodeInput(activeReservation.code);
+                      setPayoutError('');
+                    }}
+                    className="press-scale min-h-[32px] px-2.5 rounded-full bg-brand-soft text-brand-ink text-micro font-semibold num-tabular"
+                  >
+                    {tr(
+                      `Use #${activeReservation.code}`,
+                      `#${bnNum(activeReservation.code)} বসান`
+                    )}
+                  </button>
+                </div>
+
+                <input
+                  id="pickup-code-input"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pickupCodeInput}
+                  onChange={(e) => {
+                    setPickupCodeInput(e.target.value);
+                    setPayoutError('');
+                  }}
+                  placeholder={tr('Enter 6-digit code', '৬ সংখ্যার কোড লিখুন')}
+                  className="w-full min-h-[44px] px-3.5 rounded-row bg-surface-canvas border border-line-strong focus:border-ink focus:outline-none text-body font-mono tracking-widest text-ink num-tabular"
+                />
+              </div>
+
+              {payoutError && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-row bg-negative-soft flex items-start gap-2 text-caption text-negative font-medium"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{payoutError}</span>
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                variant="emerald"
+                size="lg"
+                fullWidth
+                disabled={isCompleting}
+                leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+              >
+                {tr('Complete pickup (debit wallet)', 'ক্যাশ সংগ্রহ সম্পন্ন করুন (ওয়ালেট ডেবিট)')}
+              </Button>
+            </form>
+          )}
+
+          {holdExpiredNow && payoutError && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-row bg-negative-soft flex items-start gap-2 text-caption text-negative font-medium"
             >
-              {tr('Confirm cash collected (demo)', 'ক্যাশ গ্রহণ নিশ্চিত করুন (ডেমো)')}
-            </Button>
-            <Button
-              variant="danger"
-              size="md"
-              fullWidth
-              onClick={() => {
-                cancelReservation();
-                onClose?.();
-              }}
-            >
-              {tr('Cancel reservation', 'রিজার্ভেশন বাতিল করুন')}
-            </Button>
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{payoutError}</span>
+            </div>
+          )}
+
+          <div className="space-y-2 pt-0.5">
+            {holdExpiredNow ? (
+              <Button
+                variant="primary"
+                size="md"
+                fullWidth
+                onClick={() => {
+                  dismissExpiredReservation();
+                  setPayoutError('');
+                }}
+              >
+                {tr('Dismiss expired hold & request again', 'মেয়াদোত্তীর্ণ হোল্ড সরিয়ে নতুন অনুরোধ করুন')}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="danger"
+                  size="md"
+                  fullWidth
+                  onClick={() => {
+                    cancelReservation();
+                    setPayoutError('');
+                    onClose?.();
+                  }}
+                >
+                  {tr('Cancel reservation & release cash', 'রিজার্ভেশন বাতিল করে ক্যাশ ছেড়ে দিন')}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    expireActiveReservation();
+                    setPayoutError('');
+                  }}
+                  className="w-full min-h-[38px] text-micro font-medium text-ink-muted hover:text-ink underline"
+                >
+                  {tr('Simulate 15-min expiry (demo)', '১৫ মিনিটের মেয়াদ শেষ সিমুলেট করুন (ডেমো)')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       ) : (
         <form onSubmit={handleConfirmReserve} className="space-y-4">
           <div className="p-4 rounded-card bg-surface-card shadow-card space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <LiquidityBadge band={agent.liquidityBand} showRange />
+              <div className="flex flex-wrap items-center gap-2">
+                <LiquidityBadge band={agent.liquidityBand} showRange />
+                <Badge variant="neutral">
+                  {tr('May be available', 'পাওয়া যেতে পারে')}
+                </Badge>
+              </div>
               <span className="inline-flex items-center gap-1 text-caption text-ink-muted num-tabular">
                 <Clock className="w-3.5 h-3.5 text-ink-subtle" aria-hidden="true" />
                 {tr(agent.freshness, agent.freshnessBn)}
@@ -286,7 +454,7 @@ export default function ReservationModal({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
               <label htmlFor="reserve-bdt" className="text-caption font-semibold text-ink">
-                {tr('How much cash to reserve?', 'কত টাকা রিজার্ভ করবেন?')}
+                {tr('How much cash to request?', 'কত টাকা ক্যাশ অনুরোধ করবেন?')}
               </label>
               <span className="text-caption text-ink-muted num-tabular">
                 {tr('Available:', 'ব্যালেন্স:')}{' '}
@@ -345,19 +513,20 @@ export default function ReservationModal({
           {error && (
             <div
               role="alert"
-              className="p-3.5 rounded-row bg-negative-soft flex items-start gap-2 text-caption text-negative"
+              className="p-3.5 rounded-row bg-negative-soft flex items-start gap-2 text-caption text-negative font-medium"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
+          {/* One concise line explaining the physical cash hold vs. wallet debit rule */}
           <div className="p-3.5 rounded-row bg-surface-card shadow-card flex items-start gap-2.5 text-caption text-ink-muted">
             <ShieldCheck className="w-4 h-4 text-positive shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {tr(
-                'Locks physical cash for 15 minutes at ৳0 hold fee without exposing exact drawer figures.',
-                'দোকানের সঠিক ক্যাশ ড্রয়ার হিসাব প্রকাশ না করেই ৳০ ফিতে ১৫ মিনিটের জন্য ক্যাশ লক রাখে।'
+                'A confirmed hold reserves physical cash at this demo shop. Your wallet is debited only when pickup is completed.',
+                'নিশ্চিত হোল্ড এই ডেমো দোকানে নগদ ক্যাশ সংরক্ষণ করে। ক্যাশ সংগ্রহ সম্পন্ন হলেই কেবল আপনার ওয়ালেট থেকে টাকা কাটা হবে।'
               )}
             </span>
           </div>
@@ -373,8 +542,8 @@ export default function ReservationModal({
             }
           >
             {isLocking
-              ? tr('Locking 15-minute hold...', '১৫ মিনিটের হোল্ড নিশ্চিত হচ্ছে...')
-              : tr('Reserve cash for 15 minutes', '১৫ মিনিটের জন্য ক্যাশ রিজার্ভ করুন')}
+              ? tr('Asking demo agent to confirm...', 'ডেমো এজেন্টের নিশ্চয়তা যাচাই হচ্ছে...')
+              : tr('Request 15-min hold from demo agent', 'ডেমো এজেন্টের কাছে ১৫ মিনিটের হোল্ড চান')}
           </Button>
         </form>
       )}

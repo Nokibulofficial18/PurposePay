@@ -41,12 +41,14 @@ export default function AgentCard({
 }) {
   const { language, tr, bnNum, isBn, activeReservation } = usePurposePay();
 
-  const isReservedHere = activeReservation?.agent?.id === agent.id;
-  const { formatted: holdTimer } = useCountdown(
+  const isReservedHere =
+    activeReservation?.status === 'ACTIVE' && activeReservation?.agent?.id === agent.id;
+  const { formatted: holdTimer, isExpired } = useCountdown(
     isReservedHere ? activeReservation.expiresAt : null,
     900,
     language
   );
+  const hasLiveHoldHere = isReservedHere && !isExpired;
 
   return (
     <article
@@ -106,14 +108,19 @@ export default function AgentCard({
         {tr(agent.area, agent.areaBn)} · {tr(agent.landmark, agent.landmarkBn)}
       </p>
 
-      {/* 3. Estimated Cash Range, Open Status & Last Update */}
+      {/* 3. Estimated Cash Range ("May be available"), Open Status & Last Update */}
       <div
         className={`mt-3 rounded-row px-3.5 py-2.5 space-y-1.5 ${
           BAND_PILL[agent.liquidityBand] || BAND_PILL.LOW
         }`}
       >
-        <div>
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <LiquidityBadge band={agent.liquidityBand} showRange />
+          {agent.isOpen && !hasLiveHoldHere && (
+            <span className="text-[11px] font-medium text-ink/75">
+              {tr('May be available', 'পাওয়া যেতে পারে')}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-micro sm:text-caption text-ink num-tabular">
           <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -132,21 +139,25 @@ export default function AgentCard({
         </div>
       </div>
 
-      {/* Reservation Locking Progress or Live Hold Timer */}
+      {/* Reservation Checking Progress or Confirmed Hold Timer */}
       {isReserving && (
         <div className="mt-2.5 px-3.5 py-2 rounded-pill bg-brand-soft text-brand-ink text-caption font-medium flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-          <span>{tr('Locking 15-minute cash hold...', '১৫ মিনিটের ক্যাশ হোল্ড লক হচ্ছে...')}</span>
+          <span>
+            {tr('Checking with demo agent...', 'ডেমো এজেন্টের কাছে যাচাই করা হচ্ছে...')}
+          </span>
         </div>
       )}
 
-      {!isReserving && isReservedHere && (
-        <div className="mt-2.5 px-3.5 py-2 rounded-pill bg-surface-ink text-ink-inverse text-caption font-medium flex items-center justify-between gap-2 num-tabular">
-          <span className="inline-flex items-center gap-1.5">
+      {!isReserving && hasLiveHoldHere && (
+        <div className="mt-2.5 px-3.5 py-2 rounded-pill bg-surface-ink text-ink-inverse text-micro sm:text-caption font-medium flex items-center justify-between gap-2 num-tabular">
+          <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
             <Clock className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
-            {tr('Cash reserved', 'ক্যাশ রিজার্ভকৃত')}
+            <span className="truncate">
+              {tr('Confirmed by demo agent', 'ডেমো এজেন্ট নিশ্চিত করেছেন')}
+            </span>
           </span>
-          <span className="font-semibold text-brand">
+          <span className="font-semibold text-brand shrink-0">
             {tr(`${holdTimer} left`, `${holdTimer} বাকি`)}
           </span>
         </div>
@@ -166,7 +177,7 @@ export default function AgentCard({
         </div>
 
         <Button
-          variant={isReservedHere ? 'sky' : agent.isOpen ? 'primary' : 'secondary'}
+          variant={hasLiveHoldHere ? 'sky' : agent.isOpen ? 'primary' : 'secondary'}
           size="sm"
           disabled={!agent.isOpen}
           className="shrink-0"
@@ -176,8 +187,8 @@ export default function AgentCard({
             onReserve?.(agent);
           }}
         >
-          {isReservedHere
-            ? tr('View hold QR', 'হোল্ড কিউআর')
+          {hasLiveHoldHere
+            ? tr('View hold code', 'হোল্ড কোড দেখুন')
             : agent.isOpen
             ? tr('Reserve cash', 'ক্যাশ রিজার্ভ')
             : tr('Closed', 'বন্ধ')}

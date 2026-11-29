@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, FileText, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Clock, AlertCircle } from 'lucide-react';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import Badge from '../common/Badge';
@@ -35,7 +35,7 @@ const DEMO_REASONS = [
   },
 ];
 
-export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
+export default function WithdrawalRequestModal({ campaign, isOpen, onClose, onSubmitted }) {
   const { isBn, tr, bnNum, fmtBDT, submitWithdrawalRequest } = usePurposePay();
   const [amount, setAmount] = useState('5000');
   const [methodIdx, setMethodIdx] = useState(0);
@@ -46,7 +46,13 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
     setReason(isBn ? DEMO_REASONS[0].bn : DEMO_REASONS[0].en);
   }, [isBn]);
 
+  useEffect(() => {
+    if (isOpen) setError('');
+  }, [isOpen, campaign?.id]);
+
   if (!campaign) return null;
+
+  const totalGuardians = (campaign.guardians || []).length || 3;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -65,8 +71,8 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
     if (!reason.trim() || reason.trim().length < 6) {
       setError(
         tr(
-          'Every Purpose Wallet withdrawal must state a clear, auditable reason.',
-          'পারপাস ওয়ালেট থেকে প্রতিটি উত্তোলনের জন্য সুনির্দিষ্ট ও যাচাইযোগ্য কারণ উল্লেখ করা বাধ্যতামূলক।'
+          'Every Purpose Wallet withdrawal request must state a clear, auditable purpose.',
+          'পারপাস ওয়ালেট থেকে প্রতিটি উত্তোলনের অনুরোধের জন্য সুনির্দিষ্ট ও যাচাইযোগ্য কারণ উল্লেখ করা বাধ্যতামূলক।'
         )
       );
       return;
@@ -86,6 +92,7 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
       return;
     }
 
+    onSubmitted?.(res.request);
     onClose?.();
   };
 
@@ -93,28 +100,30 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={tr('Simulate Organizer Disbursement', 'সংগঠকের অর্থ উত্তোলন সিমুলেট করুন')}
+      title={tr('Request Organizer Disbursement (Demo)', 'সংগঠকের অর্থ উত্তোলনের অনুরোধ (ডেমো)')}
       subtitle={tr(
-        'Append a reason-documented, guardian-approved withdrawal to the Public Ledger',
-        'কারণ ও অভিভাবক অনুমোদনসহ একটি অর্থ উত্তোলন পাবলিক লেজারে যুক্ত করুন'
+        'Creates a pending 0/3 request — two distinct demo guardians must approve before funds post to the ledger',
+        'এটি ০/৩ অপেক্ষমাণ অনুরোধ তৈরি করে — ২ জন ভিন্ন ডেমো অভিভাবক অনুমোদন করলেই কেবল লেজারে যুক্ত হবে'
       )}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="p-4 rounded-card bg-surface-card shadow-raised flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-caption text-ink">
-              {tr('Available Held Purpose Balance', 'ভল্টে বর্তমান জমা ব্যালেন্স')}
+              {tr('Remaining Campaign Funds', 'ক্যাম্পেইনের অবশিষ্ট তহবিল')}
             </p>
             <p className="text-display text-positive num-tabular mt-0.5">
               {fmtBDT(campaign.heldBalance)}
             </p>
           </div>
-          <Badge variant="purpose">{tr('2/3 Guardian Multisig', '২/৩ অভিভাবক মাল্টি-সিগ')}</Badge>
+          <Badge variant="purpose">
+            {tr(`Starts at 0/${totalGuardians} approvals`, `শুরু ০/${bnNum(totalGuardians)} অনুমোদনে`)}
+          </Badge>
         </div>
 
         <div>
           <label htmlFor="wd-amount" className="block text-caption font-medium text-ink mb-1.5">
-            {tr('Disbursement Amount (BDT)', 'উত্তোলনের পরিমাণ (টাকা)')}
+            {tr('Requested Amount (BDT)', 'অনুরোধকৃত পরিমাণ (টাকা)')}
           </label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-body font-semibold text-ink-muted">
@@ -174,8 +183,8 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
         <div>
           <label htmlFor="wd-reason" className="block text-caption font-medium text-ink mb-1.5">
             {tr(
-              'Mandatory Public Withdrawal Reason',
-              'উত্তোলনের বাধ্যতামূলক প্রকাশ্য কারণ'
+              'Mandatory Public Withdrawal Purpose',
+              'উত্তোলনের বাধ্যতামূলক প্রকাশ্য উদ্দেশ্য'
             )}
           </label>
           <textarea
@@ -209,36 +218,42 @@ export default function WithdrawalRequestModal({ campaign, isOpen, onClose }) {
           </div>
         </div>
 
-        <div className="px-3.5 py-3 rounded-pill bg-positive-soft space-y-1.5 text-caption">
-          <div className="flex items-center gap-2 font-semibold text-positive">
-            <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <div className="px-3.5 py-3 rounded-pill bg-caution-soft space-y-1.5 text-caption">
+          <div className="flex items-center gap-2 font-semibold text-caution">
+            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {tr(
-                'Guardian Co-Approval Simulated (2 of 3 Signed)',
-                'অভিভাবক যৌথ অনুমোদন সিমুলেটেড (৩ জনের মধ্যে ২ জন স্বাক্ষরিত)'
+                `Pending Request Only (0/${totalGuardians} Approvals)`,
+                `শুধু অপেক্ষমাণ অনুরোধ (০/${bnNum(totalGuardians)} অনুমোদন)`
               )}
             </span>
           </div>
           <p className="text-ink flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-positive shrink-0" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 text-caution shrink-0" aria-hidden="true" />
             <span>
               {tr(
-                'Auto-attaches signed Demo Voucher ID to the immutable Public Ledger.',
-                'স্বাক্ষরিত ডেমো ভাউচার আইডি স্বয়ংক্রিয়ভাবে অপরিবর্তনীয় পাবলিক লেজারে যুক্ত হবে।'
+                'Spent and remaining totals will not change until 2 distinct demo guardians approve this request.',
+                '২ জন ভিন্ন ডেমো অভিভাবক অনুমোদন না করা পর্যন্ত ব্যয় ও অবশিষ্ট তহবিলের হিসাব পরিবর্তন হবে না।'
               )}
             </span>
           </p>
         </div>
 
         {error && (
-          <div className="px-3.5 py-3 rounded-pill bg-negative-soft flex items-start gap-2 text-caption font-medium text-negative">
+          <div
+            role="alert"
+            className="px-3.5 py-3 rounded-pill bg-negative-soft flex items-start gap-2 text-caption font-medium text-negative"
+          >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         <Button type="submit" variant="primary" size="lg" fullWidth>
-          {tr('Publish Verified Withdrawal to Ledger', 'যাচাইকৃত উত্তোলন পাবলিক লেজারে প্রকাশ করুন')}
+          {tr(
+            `Create pending request (0/${totalGuardians})`,
+            `অপেক্ষমাণ অনুরোধ তৈরি করুন (০/${bnNum(totalGuardians)})`
+          )}
         </Button>
       </form>
     </Modal>
