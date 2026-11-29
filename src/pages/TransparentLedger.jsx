@@ -327,8 +327,17 @@ export default function TransparentLedger() {
             >
               {fmtBDT(activeCampaign.heldBalance)}
             </p>
-            <p className="text-micro text-ink-muted mt-0.5">
-              {tr('Held in 2-of-3 guardian vault', '২/৩ অভিভাবক ভল্টে সংরক্ষিত')}
+            <p className="text-micro text-ink-muted mt-0.5 num-tabular">
+              {activeCampaign.outstandingCommitments > 0
+                ? tr(
+                    `Earmarked: ${fmtBDT(activeCampaign.outstandingCommitments)} · Available for new allocations: ${fmtBDT(
+                      activeCampaign.availableForNewAllocations
+                    )}`,
+                    `সংরক্ষিত বরাদ্দ: ${fmtBDT(activeCampaign.outstandingCommitments)} · নতুন বরাদ্দের জন্য উপলব্ধ: ${fmtBDT(
+                      activeCampaign.availableForNewAllocations
+                    )}`
+                  )
+                : tr('Held in 2-of-3 guardian vault', '২/৩ অভিভাবক ভল্টে সংরক্ষিত')}
             </p>
           </div>
           <span className="sm:hidden w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand-ink shrink-0">

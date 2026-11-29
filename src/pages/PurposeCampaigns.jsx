@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ShieldCheck,
   HeartHandshake,
@@ -27,6 +27,8 @@ import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
 import WithdrawalRequestModal from '../components/campaigns/WithdrawalRequestModal';
 import PendingWithdrawalsPanel from '../components/campaigns/PendingWithdrawalsPanel';
+import AssistanceSummaryCard from '../components/campaigns/AssistanceSummaryCard';
+import AssistanceWalkthroughPanel from '../components/campaigns/AssistanceWalkthroughPanel';
 
 function getBudgetStatusVariant(status = '') {
   const lower = status.toLowerCase();
@@ -79,6 +81,7 @@ function ExpandableSection({ title, meta, defaultOpen = false, children }) {
 export default function PurposeCampaigns() {
   const navigate = useNavigate();
   const { campaignId: routeCampaignId } = useParams();
+  const [searchParams] = useSearchParams();
   const {
     language,
     isBn,
@@ -91,6 +94,7 @@ export default function PurposeCampaigns() {
     selectedCampaign,
     setSelectedCampaignId,
     pendingWithdrawals,
+    assistanceBatch,
     sendMoney,
     setSendPreFill,
     addToast,
@@ -109,12 +113,26 @@ export default function PurposeCampaigns() {
   const [shareCopyState, setShareCopyState] = useState('idle'); // 'idle' | 'copied' | 'manual'
   const [withdrawalModalOpen, setWithdrawalModalOpen] = useState(false);
   const [inspectDoc, setInspectDoc] = useState(null);
-  const [organizerToolsOpen, setOrganizerToolsOpen] = useState(false);
+  const [organizerToolsOpen, setOrganizerToolsOpen] = useState(
+    () => searchParams.get('assistance') === '1'
+  );
   const [barReady, setBarReady] = useState(false);
 
   const panelsRef = useRef(null);
   const switchAnimRef = useRef(null);
   const shareInputRef = useRef(null);
+  const assistanceSectionRef = useRef(null);
+
+  const isSylhetAssistanceCampaign = activeCampaign?.id === assistanceBatch.campaignId;
+
+  useEffect(() => {
+    if (searchParams.get('assistance') === '1' && isSylhetAssistanceCampaign) {
+      setOrganizerToolsOpen(true);
+      requestAnimationFrame(() => {
+        assistanceSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  }, [searchParams, isSylhetAssistanceCampaign]);
 
   useEffect(() => {
     if (routeMatchedCampaign && routeMatchedCampaign.id !== selectedCampaign.id) {
@@ -533,6 +551,22 @@ export default function PurposeCampaigns() {
               </div>
             </Card>
 
+            {/* Donor-Facing Compact "Assistance distribution / সহায়তা বিতরণ" Card (Sylhet Flood Relief) */}
+            {isSylhetAssistanceCampaign && (
+              <AssistanceSummaryCard
+                campaign={activeCampaign}
+                onOpenWalkthrough={() => {
+                  setOrganizerToolsOpen(true);
+                  requestAnimationFrame(() => {
+                    assistanceSectionRef.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'center',
+                    });
+                  });
+                }}
+              />
+            )}
+
             {/* Expandable 1: Budget & Disbursements (open by default) */}
             <ExpandableSection
               defaultOpen
@@ -731,6 +765,12 @@ export default function PurposeCampaigns() {
                 </div>
 
                 <PendingWithdrawalsPanel campaign={activeCampaign} />
+
+                {isSylhetAssistanceCampaign && (
+                  <div ref={assistanceSectionRef} id="assistance-walkthrough-section" className="mt-4">
+                    <AssistanceWalkthroughPanel campaign={activeCampaign} />
+                  </div>
+                )}
               </div>
             </div>
           </div>

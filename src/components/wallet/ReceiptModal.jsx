@@ -20,8 +20,14 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
   const isPurpose = transaction.walletType === 'PURPOSE';
   const isIncoming = transaction.direction === 'IN';
   const isCashOut = transaction.type === 'CASH_OUT';
+  const isAssistanceGrant = transaction.type === 'ASSISTANCE_GRANT';
 
-  const destinationLabel = isPurpose
+  const destinationLabel = isAssistanceGrant
+    ? tr(
+        transaction.campaignTitle || 'Flood Relief — Sylhet Student Drive',
+        transaction.campaignTitleBn || 'বন্যা ত্রাণ — সিলেট শিক্ষার্থী উদ্যোগ'
+      )
+    : isPurpose
     ? tr(
         transaction.campaignTitle || 'Purpose campaign',
         transaction.campaignTitleBn || transaction.campaignTitle || 'পারপাস ক্যাম্পেইন'
@@ -64,11 +70,19 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={tr('Transaction Receipt', 'লেনদেনের রসিদ')}
-      subtitle={tr(
-        'Demo in-app voucher (simulated)',
-        'ডেমো ইন-অ্যাপ পেমেন্ট ভাউচার (সিমুলেটেড)'
-      )}
+      title={
+        isAssistanceGrant
+          ? tr('Private Assistance Receipt', 'ব্যক্তিগত সহায়তা রসিদ')
+          : tr('Transaction Receipt', 'লেনদেনের রসিদ')
+      }
+      subtitle={
+        isAssistanceGrant
+          ? tr(
+              'Campaign grant payout (demo) — personal wallet not charged',
+              'ক্যাম্পেইন অনুদান বিতরণ (ডেমো) — ব্যক্তিগত ওয়ালেট থেকে কাটা হয়নি'
+            )
+          : tr('Demo in-app voucher (simulated)', 'ডেমো ইন-অ্যাপ পেমেন্ট ভাউচার (সিমুলেটেড)')
+      }
     >
       <div className="space-y-4">
         <div className="relative rounded-card bg-surface-card shadow-card overflow-hidden">
@@ -111,7 +125,9 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
 
             <div className="flex items-start justify-between gap-3">
               <span className="text-ink-muted shrink-0">
-                {isIncoming
+                {isAssistanceGrant
+                  ? tr('Household (private)', 'পরিবার (ব্যক্তিগত)')
+                  : isIncoming
                   ? tr('Sender', 'প্রেরক')
                   : isCashOut
                   ? tr('Agent', 'এজেন্ট')
@@ -121,6 +137,37 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
                 {tr(transaction.counterparty, transaction.counterpartyBn)}
               </span>
             </div>
+
+            {isAssistanceGrant && (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-ink-muted shrink-0">
+                    {tr('Allocation ref', 'বরাদ্দ রেফারেন্স')}
+                  </span>
+                  <span className="font-mono font-semibold text-ink num-tabular text-right">
+                    {transaction.allocationRef}
+                  </span>
+                </div>
+                {transaction.pickupShopName && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-ink-muted shrink-0">
+                      {tr('Pickup counter (private)', 'পিকআপ কাউন্টার (ব্যক্তিগত)')}
+                    </span>
+                    <span className="font-medium text-ink text-right break-words">
+                      {tr(transaction.pickupShopName, transaction.pickupShopNameBn)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-ink-muted shrink-0">
+                    {tr('Personal wallet charge', 'ব্যক্তিগত ওয়ালেট চার্জ')}
+                  </span>
+                  <Badge variant="emerald">
+                    {tr('৳0 · Not charged', '৳০ · কাটা হয়নি')}
+                  </Badge>
+                </div>
+              </>
+            )}
 
             {!isIncoming && !isCashOut && typeof transaction.recipientVerified === 'boolean' && (
               <div className="flex items-center justify-between gap-3">
@@ -139,7 +186,9 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
 
             <div className="flex items-start justify-between gap-3">
               <span className="text-ink-muted shrink-0">
-                {tr('Destination', 'গন্তব্য')}
+                {isAssistanceGrant
+                  ? tr('Funded by campaign', 'অর্থায়নকারী ক্যাম্পেইন')
+                  : tr('Destination', 'গন্তব্য')}
               </span>
               <span className="font-semibold text-brand-ink text-right break-words">
                 {destinationLabel}
@@ -155,7 +204,7 @@ export default function ReceiptModal({ transaction, isOpen, onClose }) {
               </span>
             </div>
 
-            {isPurpose && (
+            {isPurpose && !isAssistanceGrant && (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-ink-muted">{tr('Donor visibility', 'দাতার পরিচয়')}</span>
                 <span className="text-ink text-right">

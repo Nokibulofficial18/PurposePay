@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   MapPin,
   SlidersHorizontal,
@@ -7,13 +7,20 @@ import {
   ShieldCheck,
   ChevronDown,
   RotateCcw,
+  HandCoins,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
 } from 'lucide-react';
 import { usePurposePay } from '../context/PurposePayContext';
 import InteractiveMapCanvas from '../components/agents/InteractiveMapCanvas';
 import AgentCard from '../components/agents/AgentCard';
 import ReservationModal from '../components/agents/ReservationModal';
 import ActiveReservationBanner from '../components/agents/ActiveReservationBanner';
+import AssistanceWalkthroughPanel from '../components/campaigns/AssistanceWalkthroughPanel';
 import Card from '../components/common/Card';
+import Badge from '../components/common/Badge';
+import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import { FlipGroup } from '../components/common/MotionPrimitives';
 import { canBandCoverAmount } from '../utils/formatters';
@@ -31,9 +38,38 @@ const QUICK_CASH_AMOUNTS = [2000, 5000, 10000, 22000];
  */
 export default function AgentFinder() {
   const [searchParams] = useSearchParams();
-  const { isBn, tr, bnNum, fmtBDT, agents } = usePurposePay();
+  const {
+    isBn,
+    tr,
+    bnNum,
+    fmtBDT,
+    agents,
+    campaigns,
+    assistanceBatch,
+    requestAssistancePickup,
+    setAssistanceDemoRole,
+  } = usePurposePay();
 
-  const [minPayoutAmount, setMinPayoutAmount] = useState('');
+  const assistanceRefParam = searchParams.get('assistance');
+  const assistanceAmountParam = searchParams.get('amount');
+
+  const assistanceAllocation = useMemo(() => {
+    if (!assistanceRefParam) return null;
+    return (
+      assistanceBatch.allocations.find(
+        (a) => a.reference === assistanceRefParam || a.id === assistanceRefParam
+      ) || null
+    );
+  }, [assistanceRefParam, assistanceBatch.allocations]);
+
+  const assistanceCampaign = useMemo(() => {
+    if (!assistanceAllocation) return null;
+    return campaigns.find((c) => c.id === assistanceAllocation.campaignId) || null;
+  }, [assistanceAllocation, campaigns]);
+
+  const [minPayoutAmount, setMinPayoutAmount] = useState(
+    () => assistanceAmountParam || (assistanceAllocation ? String(assistanceAllocation.amount) : '')
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
@@ -44,9 +80,63 @@ export default function AgentFinder() {
   const [highlightedAgentId, setHighlightedAgentId] = useState(null);
   const [modalAgent, setModalAgent] = useState(null);
   const [reservingAgentId, setReservingAgentId] = useState(null);
+  const [assistanceDecline, setAssistanceDecline] = useState(null);
+  const [showInlineConsole, setShowInlineConsole] = useState(false);
 
   const amountInputRef = useRef(null);
   const highlightTimerRef = useRef(null);
+  const assistanceBannerRef = useRef(null);
+
+  // Sync carried assistance amount automatically when arriving from Recipient view
+  useEffect(() => {
+    if (assistanceAllocation) {
+      setMinPayoutAmount(String(assistanceAmountParam || assistanceAllocation.amount));
+      setSortBy('DISTANCE');
+    }
+  }, [assistanceAllocation, assistanceAmountParam]);
+
+  // Auto-open inline role console whenever a pickup request, hold, handover, or receipt is active
+  useEffect(() => {
+    if (
+      assistanceAllocation &&
+      [
+        'REQUESTED_AT_AGENT',
+        'RESERVED',
+        'AWAITING_RECIPIENT_CONFIRMATION',
+        'NEEDS_REVIEW',
+        'COLLECTED',
+      ].includes(assistanceAllocation.status)
+    ) {
+      setShowInlineConsole(true);
+    }
+  }, [assistanceAllocation]);
+
+  const handleAssistanceAgentRequest = (agent) => {
+    if (!assistanceAllocation) return;
+    handleSelectAgent(agent);
+    setAssistanceDecline(null);
+
+    const res = requestAssistancePickup({ allocationId: assistanceAllocation.id, agent });
+    if (res?.declinedByAgent || res?.error) {
+      setAssistanceDecline({
+        agent,
+        message: res.error,
+        suggestedAgent: res.suggestedAgent || null,
+      });
+      requestAnimationFrame(() => {
+        assistanceBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      return;
+    }
+
+    if (res?.status === 'REQUESTED_AT_AGENT') {
+      setShowInlineConsole(true);
+      setAssistanceDemoRole('AGENT');
+      requestAnimationFrame(() => {
+        assistanceBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  };
 
   // When arriving from Home "Cash out" (/agents?cashout=1), focus the cash amount input
   useEffect(() => {
@@ -156,6 +246,109 @@ export default function AgentFinder() {
           )}
         </p>
       </div>
+
+      {/* Collect Assistance Pickup Context Banner (when carrying ?assistance=AST-SYL-01&amount=3000) */}
+      {assistanceAllocation && assistanceCampaign && (
+        <div ref={assistanceBannerRef} className="space-y-3 animate-page-enter">
+          <Card
+            padding="p-4 sm:p-5"
+            data-testid="agent-assistance-banner"
+            className="border-2 border-brand/40 bg-surface-card space-y-3"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="purpose" icon={<HandCoins className="w-3.5 h-3.5" />}>
+                    {tr('Collect Assistance', 'সহায়তার টাকা তুলুন')}
+                  </Badge>
+                  <Badge variant="emerald">
+                    {tr('Personal wallet NOT charged', 'ব্যক্তিগত ওয়ালেট থেকে কাটা হবে না')}
+                  </Badge>
+                </div>
+                <p className="text-card-title text-ink">
+                  {tr(
+                    `Collecting ${fmtBDT(assistanceAllocation.amount)} grant (${assistanceAllocation.reference})`,
+                    `${fmtBDT(assistanceAllocation.amount)} সহায়তা সংগ্রহ (${assistanceAllocation.reference})`
+                  )}
+                </p>
+                <p className="text-caption text-ink-muted">
+                  {tr(assistanceCampaign.title, assistanceCampaign.titleBn)} ·{' '}
+                  {tr(
+                    'Pick a nearby agent below to request a 15-minute cash hold.',
+                    '১৫ মিনিটের ক্যাশ হোল্ডের অনুরোধ পাঠাতে নিচের কাছের একটি এজেন্ট বেছে নিন।'
+                  )}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowInlineConsole((v) => !v)}
+                  className="press-scale min-h-[38px] px-3 py-1.5 rounded-full bg-surface-sunken hover:bg-surface-canvas text-caption font-medium text-ink"
+                >
+                  {showInlineConsole
+                    ? tr('Hide role console', 'ভূমিকা প্যানেল লুকান')
+                    : tr('Show role console', 'ভূমিকা প্যানেল দেখুন')}
+                </button>
+                <Link
+                  to={`/campaigns/${assistanceCampaign.id}?assistance=1`}
+                  className="press-scale inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-surface-ink text-ink-inverse text-caption font-medium"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{tr('Back to campaign', 'ক্যাম্পেইনে ফিরুন')}</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Predictable Agent Decline Feedback (preserves ৳3,000 + offers next nearby agent) */}
+            {assistanceDecline && (
+              <div
+                role="alert"
+                data-testid="assistance-agent-decline-alert"
+                className="p-3.5 rounded-row bg-negative-soft border border-negative/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-page-enter"
+              >
+                <div className="flex items-start gap-2.5 text-caption text-negative min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-0.5">
+                    <p className="font-semibold">
+                      {tr(assistanceDecline.agent.shopName, assistanceDecline.agent.shopNameBn)}:{' '}
+                      {assistanceDecline.message}
+                    </p>
+                    <p className="text-ink-muted">
+                      {tr(
+                        `Your ${fmtBDT(assistanceAllocation.amount)} grant (${assistanceAllocation.reference}) and amount filter are preserved. Try another nearby agent below.`,
+                        `আপনার ${fmtBDT(assistanceAllocation.amount)} সহায়তা (${assistanceAllocation.reference}) ও পরিমাণ অপরিবর্তিত রয়েছে। কাছের অন্য এজেন্ট চেষ্টা করুন।`
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                {assistanceDecline.suggestedAgent && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="shrink-0"
+                    data-testid="try-next-agent-btn"
+                    rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                    onClick={() => handleAssistanceAgentRequest(assistanceDecline.suggestedAgent)}
+                  >
+                    {tr(
+                      `Try ${assistanceDecline.suggestedAgent.shopName} (${assistanceDecline.suggestedAgent.distanceMeters}m)`,
+                      `${assistanceDecline.suggestedAgent.shopNameBn || assistanceDecline.suggestedAgent.shopName} (${bnNum(
+                        assistanceDecline.suggestedAgent.distanceMeters
+                      )} মি.) চেষ্টা করুন`
+                    )}
+                  </Button>
+                )}
+              </div>
+            )}
+          </Card>
+
+          {showInlineConsole && (
+            <AssistanceWalkthroughPanel campaign={assistanceCampaign} compact />
+          )}
+        </div>
+      )}
 
       {/* Confirmed Reservation Hold Banner (rendered ONLY after reservation flow succeeds) */}
       <ActiveReservationBanner />
@@ -416,6 +609,7 @@ export default function AgentFinder() {
           />
         ) : (
           <FlipGroup
+            id="agent-results-grid"
             data-testid="agent-results-grid"
             items={filteredAgents}
             getKey={(agent) => agent.id}
@@ -427,6 +621,14 @@ export default function AgentFinder() {
                 isSelected={effectiveSelected?.id === agent.id}
                 isHighlighted={highlightedAgentId === agent.id}
                 isReserving={reservingAgentId === agent.id}
+                assistanceMode={
+                  assistanceAllocation
+                    ? {
+                        allocation: assistanceAllocation,
+                        onRequestPickup: handleAssistanceAgentRequest,
+                      }
+                    : null
+                }
                 onSelect={handleSelectAgent}
                 onReserve={(agt) => {
                   handleSelectAgent(agt);

@@ -36,19 +36,38 @@ export default function AgentCard({
   isSelected,
   isHighlighted = false,
   isReserving = false,
+  assistanceMode = null,
   onSelect,
   onReserve,
 }) {
-  const { language, tr, bnNum, isBn, activeReservation } = usePurposePay();
+  const { language, tr, bnNum, fmtBDT, isBn, activeReservation } = usePurposePay();
 
-  const isReservedHere =
-    activeReservation?.status === 'ACTIVE' && activeReservation?.agent?.id === agent.id;
+  const isReservedHere = assistanceMode
+    ? assistanceMode.allocation?.status === 'RESERVED' &&
+      assistanceMode.allocation?.reservation?.agent?.id === agent.id
+    : activeReservation?.status === 'ACTIVE' && activeReservation?.agent?.id === agent.id;
+  const activeHoldExpiresAt = assistanceMode
+    ? isReservedHere
+      ? assistanceMode.allocation.reservation.expiresAt
+      : null
+    : isReservedHere
+    ? activeReservation.expiresAt
+    : null;
   const { formatted: holdTimer, isExpired } = useCountdown(
-    isReservedHere ? activeReservation.expiresAt : null,
+    activeHoldExpiresAt,
     900,
     language
   );
   const hasLiveHoldHere = isReservedHere && !isExpired;
+  const isRequestedHere =
+    Boolean(assistanceMode) &&
+    assistanceMode.allocation?.status === 'REQUESTED_AT_AGENT' &&
+    assistanceMode.allocation?.pendingAgentRequest?.agent?.id === agent.id;
+  const isAssistanceBlocked =
+    Boolean(assistanceMode) &&
+    ['AWAITING_RECIPIENT_CONFIRMATION', 'NEEDS_REVIEW', 'COLLECTED'].includes(
+      assistanceMode.allocation?.status
+    );
 
   return (
     <article
@@ -177,17 +196,40 @@ export default function AgentCard({
         </div>
 
         <Button
-          variant={hasLiveHoldHere ? 'sky' : agent.isOpen ? 'primary' : 'secondary'}
+          variant={
+            hasLiveHoldHere || isRequestedHere
+              ? 'sky'
+              : agent.isOpen && !isAssistanceBlocked
+              ? 'primary'
+              : 'secondary'
+          }
           size="sm"
-          disabled={!agent.isOpen}
+          disabled={!agent.isOpen || isAssistanceBlocked}
           className="shrink-0"
           rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
           onClick={(e) => {
             e.stopPropagation();
-            onReserve?.(agent);
+            if (assistanceMode) {
+              assistanceMode.onRequestPickup?.(agent);
+            } else {
+              onReserve?.(agent);
+            }
           }}
         >
-          {hasLiveHoldHere
+          {assistanceMode
+            ? isRequestedHere
+              ? tr('Awaiting agent', 'এজেন্টের অপেক্ষায়')
+              : hasLiveHoldHere
+              ? tr('Hold confirmed', 'হোল্ড নিশ্চিত')
+              : !agent.isOpen
+              ? tr('Closed', 'বন্ধ')
+              : isAssistanceBlocked
+              ? tr('Handover open', 'হস্তান্তর চলমান')
+              : tr(
+                  `Request ${fmtBDT(assistanceMode.allocation.amount)}`,
+                  `${fmtBDT(assistanceMode.allocation.amount)} পিকআপ`
+                )
+            : hasLiveHoldHere
             ? tr('View hold code', 'হোল্ড কোড দেখুন')
             : agent.isOpen
             ? tr('Reserve cash', 'ক্যাশ রিজার্ভ')

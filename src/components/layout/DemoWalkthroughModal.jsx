@@ -8,6 +8,7 @@ import {
   BellRing,
   ChevronRight,
   ShieldCheck,
+  HandCoins,
 } from 'lucide-react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
@@ -24,6 +25,7 @@ export default function DemoWalkthroughModal() {
     setIsDemoWalkthroughOpen,
     setIsNotificationOpen,
     setSendPreFill,
+    setAssistanceDemoRole,
   } = usePurposePay();
 
   const closeAndGo = (path) => {
@@ -86,6 +88,19 @@ export default function DemoWalkthroughModal() {
       icon: FileSpreadsheet,
       onClick: () =>
         closeAndGo(flagshipCampaign ? `/ledger/${flagshipCampaign.id}` : '/ledger'),
+    },
+    {
+      num: '4',
+      title: tr('Try assistance pickup', 'সহায়তা সংগ্রহ চেষ্টা করুন'),
+      desc: tr(
+        'Step through Sylhet Flood Relief’s ৳3,000 household grant across Organizer, Recipient, and Agent views without charging personal balance.',
+        'ব্যক্তিগত ব্যালেন্স না কেটেই সংগঠক, প্রাপক ও এজেন্ট ভূমিকায় সিলেট বন্যা ত্রাণের ৳৩,০০০ সহায়তা সংগ্রহ দেখুন।'
+      ),
+      icon: HandCoins,
+      onClick: () => {
+        setAssistanceDemoRole('ORGANIZER');
+        closeAndGo('/campaigns/camp-sylhet?assistance=1');
+      },
     },
   ];
 
